@@ -1,0 +1,14 @@
+{
+  "name": "Resgate nas Estrelas",
+  "short_name": "Resgate",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#140c1c",
+  "theme_color": "#140c1c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

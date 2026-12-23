@@ -1,0 +1,10 @@
+# saída de build
+**/android/build/
+*.apk
+*.idsig
+node_modules/
+
+# chaves e segredos
+*.keystore
+*.jks
+.env*

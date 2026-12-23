@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Resgate nas Estrelas</title>
+<meta name="theme-color" content="#05041a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Resgate">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;overscroll-behavior:none}
+canvas{display:block;width:100vw;height:100vh;height:100dvh;image-rendering:pixelated}
+#rot{display:none;position:fixed;inset:0;background:#05041a;color:#ffd040;font:14px PS2P,monospace;align-items:center;justify-content:center;text-align:center;line-height:2;padding:20px}
+@media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="rot">GIRE O CELULAR<br>PARA JOGAR ⟳</div>
+<script src="js/font.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/shmup.js"></script>
+<script src="js/rhythm.js"></script>
+<script src="js/space.js"></script>
+<script src="js/scenes.js"></script>
+<script>
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
