@@ -10,37 +10,13 @@ function spaceBg(t, c1 = '#05041a', c2 = '#1a0e40') {
   for (let i = 0; i < 80; i++) { if (hash(i + Math.floor(t * 3 + i * 7) * .13) < .08) continue; bx.fillStyle = i % 7 ? '#ffffff' : '#ffe080'; bx.fillRect(Math.floor(hash(i) * W), Math.floor(hash(i + 50) * H), 1, 1); }
 }
 function ground(g, col1, col2, y) { R(g, col1, 0, y, W, H - y); R(g, col2, 0, y, W, 2); }
-function drawCutScene(sc, t) {
-  if (sc === 'noite' || sc === 'ufo' || sc === 'rapto' || sc === 'casa_noite') {
-    spaceBg(t, '#060420', '#2a1a5a');
-    drawPlanet(bx, W - 60, 40, 14, '#f8f0c0', '#d8c890');
-    ground(bx, '#1a3020', '#2a5030', 180); R(bx, '#404050', 0, 196, W, 28);
-    const hx = W / 2 - 45; drawHouse(bx, hx, 120, true);
-    if (sc === 'ufo') drawUfoBig(bx, W / 2 + Math.cos(t) * 10, clamp(-20 + t * 40, -20, 60), t, false);
-    if (sc === 'rapto') {
-      drawUfoBig(bx, W / 2, 60 + Math.sin(t * 2) * 3, t, true);
-      const up = clamp(t * 18, 0, 90);
-      drawSpr(bx, SPR.mom, W / 2 - 31, 114 - up); drawSpr(bx, SPR.sis, W / 2 - 5, 124 - up);
-      drawSpr(bx, t * 40 < W / 2 - 90 ? SPR.boy.run[Math.floor(t * 21) % 12] : SPR.boy.hurt, clamp(15 + t * 40, 15, W / 2 - 75), 147);
-    }
-  } else if (sc === 'casa_dia') {
-    bands(bx, ['#ff9a60', '#ffb870', '#ffd090', '#a8d8f0', '#80c0f0'].reverse(), W, H);
-    drawPlanet(bx, 60, 150, 26, '#fff0a0', '#ffd060');
-    ground(bx, '#3a8030', '#60c040', 180); R(bx, '#606070', 0, 196, W, 28);
-    drawHouse(bx, W / 2 - 45, 120, false);
-  }
-  if (sc === 'garagem') {
-    R(bx, '#4a4a5a', 0, 0, W, H); for (let y = 0; y < 150; y += 12) R(bx, '#3e3e4e', 0, y, W, 1);
-    R(bx, '#6a4020', 0, 150, W, 74); R(bx, '#8a5a30', 0, 150, W, 2);
-    R(bx, '#7a5030', 30, 110, 90, 8); R(bx, '#5a3820', 36, 118, 6, 32); R(bx, '#5a3820', 108, 118, 6, 32);
-    for (let i = 0; i < 6; i++) R(bx, ['#c0c8d8', '#e02838', '#ffd030'][i % 3], 34 + i * 14, 40 + (i % 2) * 6, 4, 26);
-    R(bx, '#e8e0c0', W - 150, 30, 110, 70); R(bx, '#3060c0', W - 146, 34, 102, 62);
-    bx.strokeStyle = '#a0c8ff'; bx.strokeRect(W - 130, 50, 70, 26); txt('FOGUETE', W - 95, 88, 8, '#a0c8ff', 'center', bx);
-  }
-}
-function drawEndingPeople(who, t) {
-  const map = { boy: SPR.boy.idle, mom: SPR.mom, sis: SPR.sis };
-  who.forEach((k, i) => drawSpr(bx, map[k], W / 2 - 38 * who.length / 2 + i * 38 + 70, 180 - map[k].height + (k === 'boy' && END && END.id === 'supernova' && Math.floor(t * 4) % 2 ? -1 : 0)));
+function drawGarage() {
+  R(bx, '#4a4a5a', 0, 0, W, H); for (let y = 0; y < 150; y += 12) R(bx, '#3e3e4e', 0, y, W, 1);
+  R(bx, '#6a4020', 0, 150, W, 74); R(bx, '#8a5a30', 0, 150, W, 2);
+  R(bx, '#7a5030', 30, 110, 90, 8); R(bx, '#5a3820', 36, 118, 6, 32); R(bx, '#5a3820', 108, 118, 6, 32);
+  for (let i = 0; i < 6; i++) R(bx, ['#c0c8d8', '#e02838', '#ffd030'][i % 3], 34 + i * 14, 40 + (i % 2) * 6, 4, 26);
+  R(bx, '#e8e0c0', W - 150, 30, 110, 70); R(bx, '#3060c0', W - 146, 34, 102, 62);
+  bx.strokeStyle = '#a0c8ff'; bx.strokeRect(W - 130, 50, 70, 26); 
 }
 
 const SCENES = {
@@ -48,28 +24,20 @@ const SCENES = {
     bg(dt) {
       spaceBg(gt); drawPlanet(bx, W - 80, 150, 60, '#3a80e0', '#1a40a0');
       drawPlanet(bx, 70, 50, 16, '#ff70c0', '#c03c8a', '#ffd0f0');
-      bx.drawImage(SPR.ufo, Math.round((gt * 50) % (W + 40)) - 20, 60 + Math.round(Math.sin(gt * 2) * 8));
-      drawSpr(bx, SPR.boy.run[Math.floor(gt * 18) % 12], W / 2 - 20, 135); drawSpr(bx, SPR.ship, W / 2 + 30, 168);
+      bx.drawImage(SHIPS.disco[Math.floor(gt * 10) % 4](), Math.round((gt * 50) % (W + 40)) - 40, 60 + Math.round(Math.sin(gt * 2) * 8));
+      drawSpr(bx, SPR.boy.run[Math.floor(gt * 18) % 12], W / 2 - 20, 135); bx.drawImage(SHIPS.teo[0](), W / 2 + 26, 150 + Math.round(Math.sin(gt * 3) * 3));
     },
     ui() {
       const y = 62 + Math.round(Math.sin(gt * 2) * 2);
       txt('RESGATE NAS', W / 2, y, 16, '#ffffff', 'center'); txt('ESTRELAS', W / 2, y + 26, 24, '#ffd040', 'center');
       if (Math.floor(gt * 2) % 2) txt('TOQUE PARA COMEÇAR', W / 2, 140, 8, '#ffffff', 'center');
-      txt('v3.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
-      if (taps.length || pressedKey('Enter') || pressedKey('Space')) { taps = []; sfx('click'); if (!S.intro) { CUT = { list: INTRO, i: 0, after: () => { S.intro = true; save(); go('map'); } }; go('cut'); } else go('map'); }
+      txt('v4.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
+      if (taps.length || pressedKey('Enter') || pressedKey('Space')) { taps = []; sfx('click'); if (!S.intro) { CUT = () => { S.intro = true; save(); go('map'); }; go('cut'); } else go('map'); }
     }
   },
-  cut: {
-    bg() { drawCutScene(CUT.list[CUT.i].scene, sceneT); },
-    ui() {
-      const c = CUT.list[CUT.i], x = SAFE_L + 10, w = W - SAFE_L - SAFE_R - 20;
-      panel(x, H - 64, w, 58, '#0c1030');
-      const shown = Math.floor(sceneT * 30); let n = 0;
-      c.lines.forEach((l, i) => { const part = l.slice(0, Math.max(0, shown - n)); n += l.length; wrapTxt(part, w - 20, 8).forEach((ll, k) => txt(ll, x + 10, H - 52 + i * 14 + k * 10, 8, l.startsWith('TÉO') || l.startsWith('MÃE') ? '#ffe040' : '#fff')); });
-      txt('▶', x + w - 12, H - 14, 8, Math.floor(gt * 3) % 2 ? '#fff' : '#888', 'center');
-      if (btn(W - SAFE_R - 64, 6, 58, 16, 'PULAR', '#404860')) { CUT.after(); return; }
-      if (taps.length || pressedKey('Enter')) { taps = []; if (shown < n) sceneT = 99; else if (CUT.i < CUT.list.length - 1) { CUT.i++; sceneT = 0; } else CUT.after(); }
-    }
+  cut: { // abertura animada; passa sozinha (▶▶ pula)
+    bg(dt) { introScene(sceneT, dt); },
+    ui() { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 16); ctx.fillRect(0, H - 16, W, 16); if (sceneT > INTRO_T - .5) { ctx.fillStyle = `rgba(0,0,0,${clamp((sceneT - INTRO_T + .5) * 2, 0, 1)})`; ctx.fillRect(0, 0, W, H); } if (btn(W - SAFE_R - 38, 20, 32, 18, '▶▶', '#404860') || pressedKey('Enter') || sceneT > INTRO_T) CUT(); }
   },
   map: {
     bg() {
@@ -84,15 +52,13 @@ const SCENES = {
         bx.drawImage(un ? im : dimmed(im), Math.round(x - im.width / 2), Math.round(y + 16 - im.height + (nd.type === 'ship' || nd.id === 'nave' ? Math.sin(gt * 2 + i) * 2 : 0)));
         if (cl) txt('✔', x + 16, y + 8, 8, '#70ff90', 'center', bx);
         if (!un) txt('?', x + 1, y + 1, 8, '#9090a0', 'center', bx);
-        if (i === mapSel) { const bob = Math.round(Math.sin(gt * 4) * 2), top = y + 14 - im.height; if (S.ship) bx.drawImage(SPR.ship, x - 12, top - 14 + bob); else bx.drawImage(SPR.boy.idle, x - 20, top - 46 + bob); }
+        if (i === mapSel) { const bob = Math.round(Math.sin(gt * 4) * 2), top = y + 14 - im.height; if (S.ship) bx.drawImage(SHIPS.teo[0](), x - 27, top - 28 + bob); else bx.drawImage(SPR.boy.idle, x - 20, top - 46 + bob); }
       });
       bx.restore();
     },
     ui() {
       const r = W - SAFE_R - 4, l = SAFE_L + 4;
-      txt('MAPA', l + 4, 14, 8, '#c8d0ff');
-      panel(r - 120, 4, 120, 18); txt('♦' + S.gems, r - 114, 14, 8, '#80f0ff'); txt('●' + S.coins, r - 56, 14, 8, '#ffd040');
-      txt('NV' + S.lvl + '  ⚙' + partsCount() + '/' + PARTS_NEEDED + '  ✦' + fragCount() + '/6  ¤' + goldCount() + '/3', l + 48, 14, 8, '#ffffff');
+      [[SPR.gem, S.gems], [SPR.part, partsCount() + '/' + PARTS_NEEDED], [SPR.frag, fragCount() + '/6'], [SPR.gold, goldCount() + '/3']].forEach(([ic, v], k) => { const x = l + 4 + k * 66; drawSprUi(ic, x, 14 - ic.height / 2, 1); txt(v + '', x + 15, 14, 8, '#ffffff'); });
       // arrastar o mapa / tocar num nó
       const t0 = touches[0];
       if (t0 && t0.y < 168) { if (mapDrag) mapX = clamp(mapX - (t0.x - mapDrag.x), 0, Math.max(0, 650 - W)); mapDrag = { x: t0.x }; } else mapDrag = null;
@@ -100,18 +66,13 @@ const SCENES = {
       const nd = NODES[mapSel], pw = W - l - SAFE_R - 4 - 146;
       panel(l, 170, pw, 50);
       txt(nd.name, l + 10, 184, 8, '#ffe040');
-      let info = nd.type === 'plat' ? 'PLATAFORMA' : nd.type === 'ship' ? 'NAVE' : 'MONTAR A NAVE';
-      if (nd.type === 'plat') info += '  ✦' + (S.frags[nd.frag] ? 'OK' : '?') + (nd.parts ? '  ⚙' + (S.parts[nd.id] || []).filter(Boolean).length + '/' + nd.parts : '');
-      if (nd.type === 'ship') info += '  ¤' + (S.gold[nd.gold] ? 'OK' : '?');
-      if (nd.boss) info += '  CHEFE!';
-      txt(info, l + 10, 198, 8, '#c8d0ff');
+      const ic = [...(nd.type === 'plat' ? [[SPR.frag, S.frags[nd.frag]]] : nd.type === 'ship' ? [[SPR.gold, S.gold[nd.gold]]] : []), ...(nd.parts ? (S.parts[nd.id] || Array(nd.parts).fill(0)).map(v => [SPR.part, v]) : []), ...(nd.boss ? [[nd.boss === 'imperador' ? SPR.emperor : SPR.glorp, 1]] : [])]; ic.forEach(([im, on], k) => { ctx.globalAlpha = on ? 1 : .3; drawSprUi(im, l + 10 + k * 14, 202 - im.height / 2, 1); }); ctx.globalAlpha = 1;
       if (btn(l + pw - 78, 192, 70, 22, 'JOGAR', '#20a050')) enterNode(mapSel);
       const mx = r - 142;
       if (btn(mx, 172, 68, 22, 'CÁPSULA', '#a030c0')) go('gacha');
       if (btn(mx + 72, 172, 68, 22, 'ROBÔS', '#3060d0')) { petSel = S.pet || (Object.keys(S.pets)[0] || 'pipo'); go('pets'); }
-      if (btn(mx, 198, 68, 22, 'OFICINA', '#d06020')) go('shop');
       if (btn(mx + 72, 198, 68, 22, 'FINAIS', '#505878')) go('finais');
-      if (btn(r - 76, 26, 76, 16, '♪ PALCO', '#c03090')) go('palco');
+      if (btn(mx, 198, 68, 22, '♪ PALCO', '#c03090')) go('palco');
       if (pressedKey('Enter')) enterNode(mapSel);
       if (pressedKey('ArrowRight') && unlocked(mapSel + 1) && mapSel < NODES.length - 1) { mapSel++; centerMap(); }
       if (pressedKey('ArrowLeft') && mapSel > 0) { mapSel--; centerMap(); }
@@ -119,30 +80,22 @@ const SCENES = {
   },
   garage: {
     bg(dt) {
-      drawCutScene('garagem', gt);
-      const cx = W / 2 - 36, cy = 104;
-      if (S.ship) { bx.save(); bx.translate(cx, cy); bx.scale(3, 3); bx.drawImage(SPR.ship, 0, 0); bx.restore(); }
-      else { bx.globalAlpha = .35; bx.save(); bx.translate(cx, cy); bx.scale(3, 3); bx.drawImage(SPR.ship, 0, 0); bx.restore(); bx.globalAlpha = 1; }
-      drawSpr(bx, SPR.boy.idle, 49, 101);
+      drawGarage();
+      const cx = W / 2 - 60, cy = 82, im = SHIPS.teo[1](), sh = a => { bx.globalAlpha = a; bx.drawImage(im, cx, cy, 124, 70); bx.globalAlpha = 1; };
+      sh(S.ship ? 1 : .3); if (BUILD) { bx.save(); bx.beginPath(); bx.rect(cx, cy, 124 * clamp((BUILD.t - .8) / 2, 0, 1), 70); bx.clip(); sh(1); bx.restore(); } // a nave aparece conforme ele monta
+      const ham = BUILD && Math.floor(gt * 8) % 2; drawSpr(bx, BUILD ? (ham ? SPR.boy.atk : SPR.boy.idle) : S.ship ? (Math.floor(gt * 4) % 2 ? SPR.boy.win : SPR.boy.idle) : SPR.boy.idleA[Math.floor(gt * 3) % 3], BUILD ? cx - 34 : 49, 104); if (ham) bx.drawImage(SPR.wrench, cx - 2, 128, 18, 9);
       if (BUILD) {
         BUILD.t += dt;
-        for (let i = 0; i < 10; i++) { const p = clamp(BUILD.t * 1.5 - i * .15, 0, 1), sx = i % 2 ? W + 20 : -20, ex = cx + 10 + (i * 37) % 52, ey = cy + 6 + (i * 13) % 30; if (p < 1 && p > 0) bx.drawImage(SPR.part, Math.round(sx + (ex - sx) * p), Math.round(60 + (ey - 60) * p - Math.sin(p * 3.14) * 40)); }
-        if (BUILD.t > 1) for (let i = 0; i < 4; i++) R(bx, Math.random() < .5 ? '#ffe040' : '#fff', cx + rnd(0, 72), cy + rnd(0, 42), 2, 2);
+        for (let i = 0; i < 10; i++) { const p = clamp(BUILD.t * 1.5 - i * .15, 0, 1), sx = i % 2 ? W + 20 : -20, ex = cx + 14 + (i * 37) % 92, ey = cy + 14 + (i * 13) % 40; if (p < 1 && p > 0) bx.drawImage(SPR.part, Math.round(sx + (ex - sx) * p), Math.round(60 + (ey - 60) * p - Math.sin(p * 3.14) * 40)); }
+        if (BUILD.t > 1) for (let i = 0; i < 4; i++) R(bx, Math.random() < .5 ? '#ffe040' : '#fff', cx + rnd(0, 124), cy + rnd(0, 70), 3, 3);
         if (BUILD.t > 1 && Math.floor(BUILD.t * 8) % 3 === 0) sfx('hit');
         if (BUILD.t > 3) { BUILD = null; S.ship = true; S.cleared.garagem = true; save(); sfx('win'); }
       }
     },
     ui() {
       const n = partsCount(), l = SAFE_L + 6;
-      txt('GARAGEM DE CASA', l + 4, 14, 8, '#ffe040');
-      panel(l, 168, W - l - SAFE_R - 6, 52);
-      if (S.ship) { txt('A NAVE "LATA-VELHA" ESTÁ PRONTA!', W / 2, 182, 8, '#70ff90', 'center'); txt('PRÓXIMA PARADA: O ESPAÇO!', W / 2, 196, 8, '#fff', 'center'); }
-      else if (BUILD) txt('MARTELANDO... SOLDANDO... PARAFUSANDO...', W / 2, 190, 8, '#fff', 'center');
-      else {
-        txt('PEÇAS: ' + n + '/' + PARTS_NEEDED, l + 12, 182, 8, n >= PARTS_NEEDED ? '#70ff90' : '#ffb070');
-        txt(n >= PARTS_NEEDED ? 'TUDO PRONTO PARA MONTAR!' : 'PROCURE MAIS PEÇAS NA RUA E NO FERRO-VELHO.', l + 12, 198, 8, '#fff');
-        if (n >= PARTS_NEEDED && btn(W - SAFE_R - 110, 176, 96, 24, 'CONSTRUIR!', '#20a050')) { BUILD = { t: 0 }; sfx('power'); }
-      }
+      for (let i = 0; i < PARTS_NEEDED; i++) { const x = W / 2 - 100 + i * 20, on = i < n || S.ship; panel(x, 176, 18, 18, on ? '#20406a' : '#14141c', on ? '#80e0ff' : '#404058', '#182040'); ctx.globalAlpha = on ? 1 : .25; drawSprUi(SPR.part, x + 3, 179, 1); ctx.globalAlpha = 1; }
+      if (!S.ship && !BUILD) { if (n >= PARTS_NEEDED) { if (btn(W / 2 - 60, 199, 120, 22, 'CONSTRUIR!', '#20a050')) { BUILD = { t: 0 }; sfx('power'); } } else { const M = mapArt(); [['rua', 0], ['ferro', 1]].forEach(([k, q]) => { const im = M[k]; drawSprUi(im, W - SAFE_R - 150 + q * 66, 4 + Math.sin(gt * 4 + q) * 2, .7); drawSprUi(SPR.part, W - SAFE_R - 128 + q * 66, 48, 1); }); } } // faltam peças: mostra onde procurar
       if (!BUILD && btn(l, 26, 70, 18, '◀ MAPA', '#404860')) go('map');
     }
   },
@@ -151,7 +104,7 @@ const SCENES = {
     ui() {
       const l = SAFE_L + 6, r = W - SAFE_R - 6;
       txt('MÁQUINA DE CÁPSULAS', l + 4, 14, 8, '#ffe040');
-      panel(r - 120, 4, 120, 18); txt('♦' + S.gems, r - 114, 14, 8, '#80f0ff'); txt('●' + S.coins, r - 56, 14, 8, '#ffd040');
+      panel(r - 66, 4, 66, 18); txt('♦' + S.gems, r - 60, 14, 8, '#80f0ff');
       txt('ROBÔS AJUDANTES SEGUEM O TÉO E DÃO PODERES!', W / 2, 150, 8, '#fff', 'center');
       txt('SSR 3%  SR 17%  R 80%   SSR GARANTIDO EM ' + (60 - S.pity), W / 2, 164, 8, '#e0b0ff', 'center');
       if (btn(W / 2 - 150, 178, 140, 26, 'x1  (100♦)', '#8030b0', 8, S.gems >= 100)) pull(1);
@@ -217,26 +170,6 @@ const SCENES = {
       if (btn(l, H - 22, 70, 18, '◀ MAPA', '#404860')) go('map');
     }
   },
-  shop: {
-    bg() { spaceBg(gt, '#1a0c02', '#4a2408'); },
-    ui() {
-      const l = SAFE_L + 6, r = W - SAFE_R - 6;
-      txt('OFICINA DO TÉO', l + 4, 14, 8, '#ffe040');
-      panel(r - 120, 4, 120, 18); txt('♦' + S.gems, r - 114, 14, 8, '#80f0ff'); txt('●' + S.coins, r - 56, 14, 8, '#ffd040');
-      const ups = [['CHAVE INGLESA', 'wrench', '+2 ATAQUE', '#e04040', SPR.wrench], ['JAQUETA', 'armor', '+15 VIDA', '#3070e0', crop(SPR.boy.idle, 9, 28, 22, 16)], ['CANHÃO DA NAVE', 'cannon', '+DANO DA NAVE', '#e0a020', SPR.ship]];
-      const cw = Math.min(140, (r - l - 16) / 3);
-      ups.forEach(([name, key, eff, col, img], i) => {
-        const x = l + i * (cw + 8), lv = S[key], cost = 50 + lv * 60, max = lv >= 10;
-        panel(x, 30, cw, 160, '#1a1020', col, shade(col, -60));
-        txt(name.split(' ')[0], x + cw / 2, 46, 8, col, 'center'); txt('NV ' + lv, x + cw / 2, 60, 8, '#fff', 'center');
-        const k = img.width > 16 ? 2 : 3; drawSprUi(img, x + cw / 2 - img.width * k / 2, 76, k, 0, 0, img.width, Math.min(img.height, 16));
-        txt(eff, x + cw / 2, 140, 8, '#ddd', 'center');
-        if (btn(x + 8, 156, cw - 16, 24, max ? 'MÁXIMO' : cost + '●', '#c06010', 8, !max && S.coins >= cost)) { S.coins -= cost; S[key]++; save(); sfx('lvl'); }
-      });
-      txt('MOEDAS VÊM DOS INIMIGOS, CAIXAS E FASES.', W / 2, 204, 8, '#c8b8a0', 'center');
-      if (btn(l, H - 18, 70, 16, '◀ MAPA', '#404860')) go('map');
-    }
-  },
   finais: {
     bg() { spaceBg(gt, '#000008', '#181840'); },
     ui() {
@@ -247,34 +180,21 @@ const SCENES = {
         const e = ENDINGS[id], got = S.endings[id], y = 28 + i * 40;
         panel(l, y, w, 36, got ? '#101848' : '#08080c', got ? e.c : '#303040', '#202850');
         txt(got ? e.t : (e.secret ? '??? FINAL SECRETO' : '??? FINAL'), l + 10, y + 12, 8, got ? e.c : '#707080');
-        txt(got ? e.txt[0] : 'DICA: ' + e.hint, l + 10, y + 25, 8, '#a0a0b8');
+        txt(got ? '★' : 'DICA: ' + e.hint, l + 10, y + 25, 8, '#a0a0b8');
       });
       if (btn(l, H - 22, 70, 18, '◀ MAPA', '#404860')) go('map');
       if (btn(W - SAFE_R - 150, H - 22, 144, 18, 'APAGAR PROGRESSO', '#901828')) { if (confirm('Apagar todo o progresso?')) { localStorage.removeItem(SKEY); loadSave(); mapSel = 0; go('title'); } }
     }
   },
   ending: {
-    bg() {
-      const e = ENDINGS[END.id]; drawCutScene(e.scene, sceneT); drawEndingPeople(e.who, sceneT);
-      if (END.id === 'irma' && Math.floor(sceneT * 2) % 2) R(bx, '#70f0c8', W - 120, 30, 2, 2);
-      if (END.id === 'mae') drawSpr(bx, SPR.ufo, W - 140 - sceneT * 2, 26);
-      if (END.id === 'troca') { bx.save(); bx.translate(Math.round(W / 2 + sceneT * 12), Math.round(60 - sceneT * 6)); bx.scale(2, 2); bx.drawImage(SPR.ufo, -8, -5); bx.restore(); }
-      if (END.id === 'supernova') for (let i = 0; i < 3; i++) { const t = (sceneT + i * .7) % 2.1; if (t < 1) for (let k = 0; k < 12; k++) { const a = k / 12 * 6.28; R(bx, ['#ffe040', '#ff60c0', '#60f0ff'][i], Math.round(80 + i * 140 + Math.cos(a) * t * 30), Math.round(50 + Math.sin(a) * t * 30), 2, 2); } }
-    },
+    bg(dt) { endScene(END.id, sceneT, dt); },
     ui() {
-      const e = ENDINGS[END.id];
-      txt(e.t, W / 2, 22, 8, e.c, 'center');
-      panel(SAFE_L + 10, 26 + 8, W - SAFE_L - SAFE_R - 20, 66, 'rgba(8,8,30,.85)', e.c, shade(e.c, -80));
-      e.txt.forEach((l, i) => { ctx.globalAlpha = clamp(sceneT - .8 - i * 1.4, 0, 1); txt(l, W / 2, 46 + i * 14, 8, '#fff', 'center'); });
-      ctx.globalAlpha = 1;
-      if (sceneT > 6.5) {
-        if (END.isNew) txt('NOVO FINAL! +300♦', W / 2, 108, 8, '#ffe040', 'center');
-        txt('FINAIS: ' + Object.keys(S.endings).length + '/4', W / 2, 120, 8, '#c8d0ff', 'center');
-        if (btn(W / 2 - 60, H - 30, 120, 22, 'CONTINUAR', '#3050c8')) go('map');
-      }
+      const e = ENDINGS[END.id], t = sceneT; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, 14); ctx.fillRect(0, H - 14, W, 14);
+      if (t > 6) { const k = ease((t - 6) * 1.6); ctx.globalAlpha = k; txt(e.t.split(': ')[1], W / 2, 188 + (1 - k) * 30, 16, e.c, 'center'); END_ORDER.forEach((id, i) => txt('★', W / 2 - 36 + i * 24, 204, 16, S.endings[id] ? ENDINGS[id].c : '#40405a', 'center')); if (END.isNew) { drawSprUi(SPR.gem, SAFE_L + 12, 188, 2); txt('+300', SAFE_L + 34, 197, 8, '#80f0ff'); } ctx.globalAlpha = 1; }
+      if (t > 7.5 && (btn(W - SAFE_R - 60, H - 34, 52, 24, '▶', '#3050c8', 16) || pressedKey('Enter'))) go('map');
     }
   },
-  play: { zoom: true, bg(dt) { if (!DLG && !PAUSED && !RESULT) updatePlat(dt); else gt += dt; drawPlat(); }, ui() { platUi(); } },
+  play: { zoom: true, bg(dt) { if (!PAUSED && !RESULT) updatePlat(dt); else gt += dt; if (scene === 'play') drawPlat(); }, ui() { if (scene === 'play') platUi(); } },
   ship: { bg(dt) { if (!PAUSED && !RESULT) updateShip(dt); drawShip(); }, ui() { shipUi(); } },
   rhythm: { bg(dt) { rUpdate(dt); rDraw(); }, ui() { rUi(); } },
   space: { bg(dt) { if (!PAUSED && SPC) updateSpace(dt); drawSpace(); }, ui() { spaceUi(); } },
@@ -293,8 +213,7 @@ const SCENES = {
         txt(won ? 'NOTA ' + won : known ? NODES[NODE[si.node]].name.toUpperCase() : '', x + cw / 2, 152, won ? 8 : 5, won ? '#ffe040' : '#8890b8', 'center');
         if ((won || (si.secret && known)) && btn(x + 8, 164, cw - 16, 20, won ? 'CANTAR' : 'DESAFIAR', si.secret && !won ? '#c02040' : '#c030c0')) startRhythm(id, 'palco');
       });
-      txt('ACHE OS CANTORES COM MICROFONE NAS FASES!', W / 2, 200, 8, '#c8d0ff', 'center');
-      if (btn(l, H - 20, 70, 16, '◀ MAPA', '#404860')) go('map');
+            if (btn(l, H - 20, 70, 16, '◀ MAPA', '#404860')) go('map');
     }
   },
 };
@@ -304,7 +223,7 @@ function dimmed(im) { if (!DIM.has(im)) { const [c, g] = mkCanvas(im.width, im.h
 function mapArt() {
   if (MAPA) return MAPA; const o = {};
   // ilhota: pedaço do chão da fase com enfeites dela em cima
-  const isle = (key, n, list) => { const t = themeTiles(key), b = t.isle(n), h = 74, [c, g] = mkCanvas(Math.max(b.width, 60), h), X = (c.width - b.width) / 2 | 0; for (const [k, x, s = 1] of list) { const im = typeof k === 'number' ? t.props[k] : k; g.drawImage(im, X + x, h - b.height + 10 - Math.round(im.height * s), Math.round(im.width * s), Math.round(im.height * s)); } g.drawImage(b, X, h - b.height); return c; };
+  const isle = (key, n, list) => { const t = themeTiles(key), b = t.isle(n), h = 74, [c, g] = mkCanvas(Math.max(b.width, 60), h), X = (c.width - b.width) / 2 | 0; for (let [k, x, s = 1] of list) { const im = typeof k === 'number' ? t.props[k] : k; if (im !== k) s /= 2; g.drawImage(im, X + x, h - b.height + 10 - Math.round(im.height * s), Math.round(im.width * s), Math.round(im.height * s)); } g.drawImage(b, X, h - b.height); return c; };
   const casa = (w, h, x, ...a) => px(w, h, p => house(p, x, h - 2, ...a));
   o.rua = isle('rua', 3, [[1, -2, .7], [casa(56, 60, 6, 40, 30, '#f8c070', '#c84050', 0), 8, .6], [0, 36, .6]]);
   o.ferro = isle('ferro', 3, [[1, 2, .8], [5, 30, .7]]);
@@ -351,7 +270,7 @@ function pull(n) {
 }
 
 window.onBack = function () {
-  if (scene === 'play' || scene === 'ship' || scene === 'space') { if (DLG || RESULT) return true; PAUSED = !PAUSED; return true; }
+  if (scene === 'play' || scene === 'ship' || scene === 'space') { if (RESULT) return true; PAUSED = !PAUSED; return true; }
   if (scene === 'rhythm') { if (RH && RH.st === 'play') rPause(!RH.paused); else if (RH && RH.st === 'intro') rLeave(); return true; }
   if (scene === 'title') return false;
   if (scene === 'summon' || scene === 'ending' || scene === 'cut') return true;

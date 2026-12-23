@@ -9,7 +9,7 @@ rm -rf build && mkdir -p build/classes build/assets
 cp -r ../game/index.html ../game/manifest.webmanifest ../game/js ../game/icons ../game/fonts build/assets/
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -o build/base.apk -I "$JAR" --manifest AndroidManifest.xml -A build/assets \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code 3 --version-name 3.0 build/res.zip
+  --min-sdk-version 24 --target-sdk-version 34 --version-code 4 --version-name 4.0 build/res.zip
 javac -nowarn -source 8 -target 8 -bootclasspath "$JAR" -d build/classes src/com/resgatenasestrelas/game/*.java 2>&1 | grep -v 'warning\|^Picked up' || true
 (cd build/classes && jar cf ../classes.jar .)
 "$BT/d8" --min-api 24 --lib "$JAR" --output build build/classes.jar

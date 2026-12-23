@@ -9,16 +9,11 @@ const SONGS = {
 };
 for (const k in SONGS) SONGS[k].key = k;
 const SINGERS = {
-  zeca: { name: 'MC ZECA', node: 'rua', song: 'praca', spr: () => SPR.zeca, col: '#20c060', bg: ['#1a1040', '#3a1a70', '#ff6a3a'], voice: ['square', 0],
-    lines: ['E aí, moleque! Tá com pressa?', 'Ninguém passa pela minha praça sem uma batalha de rima!', 'Eu canto, você repete. Bora?'] },
-  gloop: { name: 'DJ GLOOP', node: 'jujuba', song: 'docinho', spr: () => SPR.gloop, col: '#70e040', bg: ['#2a0a40', '#7a2aa0', '#ff70c0'], voice: ['sawtooth', 12],
-    lines: ['Bzzlorp! Terráqueo detectado na pista!', 'Aqui no Planeta Jujuba tudo se decide na música.', 'Acompanha o meu beat?'] },
-  brasa: { name: 'BRASA', node: 'magma', song: 'lava', spr: () => SPR.brasa, col: '#ff6020', bg: ['#1a0008', '#5a0a10', '#ff8020'], voice: ['sawtooth', 0],
-    lines: ['Ei, garoto! Esse calor todo é o meu rock!', 'Se você aguentar o meu ritmo, eu te deixo passar.'] },
-  lumi: { name: 'LUMI', node: 'cristal', song: 'prisma', spr: () => SPR.lumi, col: '#40e8f0', bg: ['#06041a', '#2a1870', '#40e8f0'], voice: ['triangle', 12],
-    lines: ['Cada cristal deste planeta canta uma nota...', 'Será que você consegue cantar comigo?'] },
-  sombra: { name: 'TÉO SOMBRIO', node: 'nave', song: 'colapso', spr: () => SPR.dark, col: '#ff2040', bg: ['#000000', '#200010', '#ff2040'], voice: ['sawtooth', -12], secret: true,
-    lines: ['...', 'Eu sou o que você vira quando a Supernova sai do controle.', 'Me vença no COLAPSO... e o poder da SUPERNOVA é seu.'] },
+  zeca: { name: 'MC ZECA', node: 'rua', song: 'praca', spr: () => SPR.zeca, col: '#20c060', bg: ['#1a1040', '#3a1a70', '#ff6a3a'], voice: ['square', 0] },
+  gloop: { name: 'DJ GLOOP', node: 'jujuba', song: 'docinho', spr: () => SPR.gloop, col: '#70e040', bg: ['#2a0a40', '#7a2aa0', '#ff70c0'], voice: ['sawtooth', 12] },
+  brasa: { name: 'BRASA', node: 'magma', song: 'lava', spr: () => SPR.brasa, col: '#ff6020', bg: ['#1a0008', '#5a0a10', '#ff8020'], voice: ['sawtooth', 0] },
+  lumi: { name: 'LUMI', node: 'cristal', song: 'prisma', spr: () => SPR.lumi, col: '#40e8f0', bg: ['#06041a', '#2a1870', '#40e8f0'], voice: ['triangle', 12] },
+  sombra: { name: 'TÉO SOMBRIO', node: 'nave', song: 'colapso', spr: () => SPR.dark, col: '#ff2040', bg: ['#000000', '#200010', '#ff2040'], voice: ['sawtooth', -12], secret: true },
 };
 const REGULAR_SINGERS = ['zeca', 'gloop', 'brasa', 'lumi'];
 const singerHere = nodeId => { const id = Object.keys(SINGERS).find(k => SINGERS[k].node === nodeId); if (!id) return null; if (SINGERS[id].secret && !REGULAR_SINGERS.every(k => S.rhy && S.rhy[k])) return null; return id; };
@@ -192,12 +187,12 @@ function rFinish() {
   const tot = RH.cnt.p + RH.cnt.o + RH.cnt.b + RH.cnt.m, acc = tot ? (RH.cnt.p + RH.cnt.o * .8 + RH.cnt.b * .5) / tot : 0;
   const rank = acc >= .95 ? 'S' : acc >= .85 ? 'A' : acc >= .7 ? 'B' : 'C', order = 'CBAS';
   S.rhy = S.rhy || {}; const prev = S.rhy[RH.id], better = !prev || order.indexOf(rank) > order.indexOf(prev);
-  const gems = Math.round(RANK_GEMS[rank] * (better ? 1 : .25)), coins = Math.floor(RH.score / 200);
-  S.gems += gems; S.coins += coins; if (better) S.rhy[RH.id] = rank;
+  const gems = Math.round(RANK_GEMS[rank] * (better ? 1 : .25)) + Math.floor(RH.score / 1000);
+  S.gems += gems; if (better) S.rhy[RH.id] = rank;
   let pet = null; if (RH.si.secret && !S.pets.eco) { S.pets.eco = 1; pet = 'eco'; }
   let sup = false; if (RH.si.secret && !S.superSeen) { S.superSeen = true; sup = true; }
   save(); sfx(rank === 'S' ? 'ssr' : 'win');
-  RH.st = 'result'; RH.res = { acc, rank, gems, coins, better, pet, sup };
+  RH.st = 'result'; RH.res = { acc, rank, gems, better, pet, sup };
 }
 function rLeave() { if (RH.bus) { try { RH.bus.disconnect(); } catch (e) { } } const from = RH.from; RH = null; if (L && P) P.s = pstats(); if (from === 'play' && L) { go('play'); track = null; playMusic(L.th.music); } else go('map'); }
 function rUpdate(dt) {
@@ -240,19 +235,16 @@ function rDraw() {
 function rUi() {
   const si = RH.si, l = SAFE_L + 6, r = W - SAFE_R - 6;
   if (RH.st === 'intro') {
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 0, W, H);
-    txt('BATALHA DE RITMO!', W / 2, 26, 16, '#ffe040', 'center');
-    txt(si.name + '  VS  TÉO', W / 2, 50, 8, '#ffffff', 'center'); txt('♪ ' + RH.sg.name + '   ' + RH.sg.bpm + ' BPM', W / 2, 64, 8, si.col, 'center');
-    const best = S.rhy && S.rhy[RH.id]; if (best) txt('MELHOR NOTA: ' + best, W / 2, 78, 8, '#80f0ff', 'center');
-    panel(W / 2 - 150, 88, 300, 62, '#101848');
-    txt('O CANTOR CANTA, VOCÊ REPETE!', W / 2, 100, 8, '#ffffff', 'center');
-    txt('TOQUE NA FAIXA QUANDO A SETA', W / 2, 114, 8, '#c8d0ff', 'center'); txt('CHEGAR NO ALVO (TECLAS ← ↓ ↑ →)', W / 2, 126, 8, '#c8d0ff', 'center');
-    txt('ATRASO: ' + (S.rhyOff || 0) + 'ms', W / 2, 140, 8, '#ffe040', 'center');
-    if (btn(W / 2 - 110, 132, 26, 16, '-', '#505878')) { S.rhyOff = (S.rhyOff || 0) - 10; save(); }
-    if (btn(W / 2 + 84, 132, 26, 16, '+', '#505878')) { S.rhyOff = (S.rhyOff || 0) + 10; save(); }
-    if (btn(W / 2 - 130, 162, 120, 26, 'COMEÇAR!', '#20a050') || pressedKey('Enter')) rBegin();
-    if (btn(W / 2 + 10, 162, 120, 26, 'AGORA NÃO', '#a02838')) rLeave();
-    txt('SE AS NOTAS PARECEREM ATRASADAS, AUMENTE O ATRASO', W / 2, 202, 8, '#8890b8', 'center');
+    // apresentação animada: raio no meio, os dois entram correndo e uma seta mostra como joga
+    const t = sceneT, e = 1 - Math.pow(1 - clamp(t * 1.8, 0, 1), 3), sl = (1 - e) * W, z = t > .55 ? 1 + Math.max(0, .9 - t) * 4 : 0, tri = (c, p) => { ctx.fillStyle = c; ctx.beginPath(); p.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.fill(); };
+    tri(shade(si.col, -70), [[-sl, 0], [W * .58 - sl, 0], [W * .42 - sl, H], [-sl, H]]); tri('#2848c0', [[W * .58 + sl, 0], [W + sl, 0], [W + sl, H], [W * .42 + sl, H]]);
+    for (let k = 0; k < 9; k++) { ctx.fillStyle = 'rgba(255,255,255,.10)'; const y = (k * 31 + t * 90) % (H + 20) - 10; ctx.fillRect(-sl, y, W * .4, 5); ctx.fillRect(W * .6 + sl, H - y, W * .4, 5); }
+    ctx.imageSmoothingEnabled = false; const bt = Math.floor(t * 4) % 2, op = si.spr().sing[bt ? 'idle1' : 'idle0']; ctx.drawImage(op, W * .2 - 70 - sl, 14, 140, 175); ctx.save(); ctx.translate(W * .8 + 70 + sl, 14); ctx.scale(-1, 1); ctx.drawImage(SPR.boy.sing[bt ? 'idle1' : 'idle0'], 0, 0, 140, 175); ctx.restore();
+    if (z) txt('VS', W / 2, 62, Math.round(32 * z), '#ffe040', 'center'); txt(si.name, W * .2 - sl, 16, 8, '#ffffff', 'center'); txt('♪ ' + RH.sg.name, W / 2, 16, 8, '#ffffff', 'center'); const best = S.rhy && S.rhy[RH.id]; if (best) txt(best, W * .8 + sl, 20, 24, '#ffe040', 'center');
+    if (t > .9) { const q = (t % 1.4) / 1.1, x = W / 2, hit = q > .8 && q < 1.1; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(x - 14, 84, 28, 74); ctx.drawImage(ARROWS.rec[2], x - 10, 134, 20, 20); if (q < .82) ctx.drawImage(ARROWS.note[2], x - 10, 84 + q * 61, 20, 20); if (hit) { ctx.globalAlpha = .8; ctx.drawImage(ARROWS.note[2], x - 14, 130, 28, 28); ctx.globalAlpha = 1; } ell(ctx, '#ffe0b8', x + 16, 152 - (hit ? 4 : 0), 6, 6); ctx.fillStyle = '#ffe0b8'; ctx.fillRect(x + 13, 154 - (hit ? 4 : 0), 7, 14); }
+    if (btn(W / 2 - 46, 174, 92, 30, '▶', '#20a050', 16) || pressedKey('Enter')) rBegin();
+    if (btn(SAFE_L + 8, H - 26, 40, 18, '◀', '#404860')) rLeave();
+    txt((S.rhyOff || 0) + 'ms', W - SAFE_R - 50, H - 16, 8, '#c8d0ff', 'center'); if (btn(W - SAFE_R - 98, H - 24, 18, 16, '-', '#505878')) { S.rhyOff = (S.rhyOff || 0) - 10; save(); } if (btn(W - SAFE_R - 24, H - 24, 18, 16, '+', '#505878')) { S.rhyOff = (S.rhyOff || 0) + 10; save(); }
     return;
   }
   // faixas e setas
@@ -281,15 +273,14 @@ function rUi() {
     if (btn(W / 2 + 10, 140, 120, 26, 'VOLTAR', '#a02838')) rLeave();
   }
   if (RH.st === 'result') {
-    const q = RH.res; ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, 0, W, H);
-    txt('VOCÊ VENCEU!', W / 2, 28, 16, '#ffe040', 'center');
-    txt(q.rank, W / 2 - 100, 92, 48, ({ S: '#ffe040', A: '#60ff90', B: '#80c0ff', C: '#ff90c0' })[q.rank], 'center');
-    const c = RH.cnt; [['PONTOS', RH.score], ['PRECISÃO', Math.round(q.acc * 100) + '%'], ['COMBO MÁX', RH.maxCombo], ['PERFEITO/ÓTIMO', c.p + '/' + c.o], ['BOM/ERROU', c.b + '/' + c.m]].forEach(([a, b], i) => { txt(a, W / 2 - 40, 56 + i * 14, 8, '#c8d0ff'); txt(b + '', W / 2 + 140, 56 + i * 14, 8, '#ffffff', 'right'); });
-    txt('PRÊMIO: ♦+' + q.gems + '  ●+' + q.coins + (q.better ? '' : '  (REPETIÇÃO)'), W / 2, 136, 8, '#80f0ff', 'center');
-    if (q.pet) txt('ROBÔ SECRETO: ECO (SSR) DESBLOQUEADO!', W / 2, q.sup ? 146 : 150, 8, '#ff60a0', 'center');
-    if (q.sup) txt('★ FORMA SUPERNOVA DESBLOQUEADA! ★', W / 2, 160, 8, Math.floor(gt * 6) % 2 ? '#fff060' : '#ffb020', 'center');
-    if (btn(W / 2 - 130, 170, 120, 26, 'DE NOVO', '#3050c8')) rBegin();
-    if (btn(W / 2 + 10, 170, 120, 26, 'CONTINUAR', '#20a050')) rLeave();
+    const q = RH.res, t = (q.t = (q.t || 0) + .0167), z = t > .5 ? 1 + Math.max(0, .75 - t) * 6 : 0, col = { S: '#ffe040', A: '#60ff90', B: '#80c0ff', C: '#ff90c0' }[q.rank]; ctx.fillStyle = `rgba(6,2,24,${Math.min(.72, t * 2)})`; ctx.fillRect(0, 0, W, H);
+    for (let k = 0; k < 14; k++) { const a = t * .5 + k * .449; ctx.fillStyle = 'rgba(255,240,150,.13)'; ctx.beginPath(); ctx.moveTo(W * .28, 90); ctx.lineTo(W * .28 + Math.cos(a) * 320, 90 + Math.sin(a) * 320); ctx.lineTo(W * .28 + Math.cos(a + .2) * 320, 90 + Math.sin(a + .2) * 320); ctx.fill(); }
+    ctx.imageSmoothingEnabled = false; const up = Math.floor(t * 5) % 2; ctx.drawImage(up ? SPR.boy.win : SPR.boy.idle1, W * .72 - 60, 14 - up * 8, 120, 150); if (z) txt(q.rank, W * .28, 88, Math.round(72 * z), col, 'center');
+    const c = RH.cnt, tot = c.p + c.o + c.b + c.m || 1; let x0 = W / 2 - 110; for (const [n, cc] of [[c.p, '#ffe040'], [c.o, '#60ff90'], [c.b, '#80c0ff'], [c.m, '#ff4060']]) { const w = 220 * n / tot * clamp(t - .8, 0, 1); ctx.fillStyle = cc; ctx.fillRect(x0, 148, w, 7); x0 += w; }
+    if (t > 1.3) { drawSprUi(SPR.gem, W / 2 - 58, 6, 2); txt('+' + q.gems, W / 2 - 36, 15, 16, '#80f0ff'); }
+    if (t > 1.7 && q.pet) drawSprUi(PET.eco.spr, W * .5 - 20, 40 + Math.sin(t * 5) * 4, 4); if (q.sup && t > 2.2) { const k = Math.floor(t * 6) % 2; ctx.globalAlpha = .8; ctx.drawImage(AURA[Math.floor(t * 12) % 3], W * .72 - 96, -30, 192, 216); ctx.globalAlpha = 1; ctx.drawImage(SPR.boySuper.burst[k], W * .72 - 60, 14, 120, 150); }
+    if (btn(W / 2 - 130, 170, 90, 28, 'DE NOVO', '#3050c8', 8)) rBegin();
+    if (btn(W / 2 - 20, 170, 150, 28, '▶', '#20a050', 16)) rLeave();
   }
 }
 function rPause(on) { if (!RH) return; RH.paused = on; PAUSED = on; if (AC) { if (on) AC.suspend(); else AC.resume(); } }

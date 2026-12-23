@@ -4,7 +4,7 @@ const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const H = 224, T = 16;
 let W = 400, SC = 1, DPR = 1, OX = 0, OY = 0, SAFE_L = 0, SAFE_R = 0;
 // zoom das fases de plataforma: o mundo é desenhado numa janela menor (VW x VH) e ampliado na tela
-const ZOOM = 1.25, VH = Math.round(H / ZOOM); let VW = 320;
+const ZOOM = 1, VH = Math.round(H / ZOOM); let VW = 320;
 const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
 const buf = document.createElement('canvas'), bx = buf.getContext('2d');
 const FONT = 'PS2P, "Courier New", monospace';
@@ -47,7 +47,7 @@ addEventListener('keydown', e => { initAudio(); if (!keys[e.code]) keys['_' + e.
 addEventListener('keyup', e => { keys[e.code] = false; });
 const pressedKey = c => { const v = keys['_' + c]; keys['_' + c] = false; return v; };
 
-// ===== JOYSTICK (fases de voo): encoste no lado esquerdo da tela; o direcional nasce embaixo do dedo =====
+// ===== JOYSTICK (a pé e voando): encoste no lado esquerdo da tela; o direcional nasce embaixo do dedo =====
 const STICK = { id: null, bx: 0, by: 0, x: 0, y: 0, r: 26 };
 const stickHome = () => ({ x: SAFE_L + 50, y: H - 48 });
 // devolve a direção com força de 0 a 1 (joystick ou teclado): quem usa decide a velocidade, então ninguém atravessa a tela num arrasto
@@ -151,9 +151,9 @@ function musicTick() {
 
 // ===== SAVE =====
 const SKEY = 'resgate_estrelas_v1';
-const DEF = { gems: 500, coins: 0, xp: 0, lvl: 1, pets: {}, pet: null, parts: {}, ship: false, cleared: {}, frags: [0, 0, 0, 0, 0, 0], gold: [0, 0, 0], endings: {}, pity: 0, pulls: 0, wrench: 0, armor: 0, cannon: 0, intro: false, superSeen: false, rhy: {}, rhyOff: 0 };
+const DEF = { gems: 500, pets: {}, pet: null, parts: {}, ship: false, cleared: {}, frags: [0, 0, 0, 0, 0, 0], gold: [0, 0, 0], endings: {}, pity: 0, pulls: 0, intro: false, superSeen: false, rhy: {}, rhyOff: 0 };
 let S;
-function loadSave() { S = JSON.parse(JSON.stringify(DEF)); try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { } }
+function loadSave() { S = JSON.parse(JSON.stringify(DEF)); try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { } if (S.coins) { S.gems += Math.ceil(S.coins / 5); } for (const k of ['coins', 'xp', 'lvl', 'wrench', 'armor', 'cannon']) delete S[k]; } // saves antigos: moedas guardadas viram gemas
 function save() { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }
 loadSave();
 

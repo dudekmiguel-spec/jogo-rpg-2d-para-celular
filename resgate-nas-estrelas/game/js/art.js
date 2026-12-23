@@ -134,6 +134,7 @@ function hbDraw(pal, look, p, H = 25) {
   if (!look.noEar) { put(hx0 + 4, hy0 + 6, skd(skin, 1.3)); put(hx0 + 5, hy0 + 6, skin); put(hx0 + 4, hy0 + 7, skin); put(hx0 + 5, hy0 + 7, skd(skin, 1.3)); }
   const F = (x, y, c) => put(hx0 + x, hy0 + y, c), K = '#1e1030';
   if (p.eyes === 'n') { F(8, 5, '#ffffff'); F(8, 6, '#ffffff'); F(9, 5, K); F(9, 6, pal.eye); }
+  else if (p.eyes === 'u') { F(8, 3, '#ffffff'); F(9, 3, K); F(8, 4, '#ffffff'); F(9, 4, pal.eye); }
   else if (p.eyes === 'b') { F(8, 6, K); F(9, 6, K); }
   else if (p.eyes === 'c') { F(8, 6, K); F(9, 5, K); F(10, 6, K); }
   else if (p.eyes === 'x') { F(8, 5, K); F(9, 6, K); F(8, 7, K); }
@@ -208,6 +209,9 @@ function buildKid(pal, look, what = 'all', H = 25) {
   o.up = two({ fh: [17, 5], bh: [4, 16], ff: [8, 20], bf: [5, 19], mouth: 'g' }, { bh: [4, 17] });
   o.shoot = [mk(hbPose({ hx: 1, fh: [18, 13], bh: [4, 15], ff: [13, 19], bf: [5, 20], mouth: 'o' })), mk(hbPose({ hx: -1, fh: [16, 12], bh: [4, 14], ff: [12, 19], bf: [5, 20], mouth: 'g' }))];
   o.back = mk(hbPose({ hx: -1, fh: [16, 13], bh: [2, 11], ff: [14, 19], bf: [11, 20], mouth: 'g' }));
+  o.lookUp = mk(hbPose({ hx: -1, hy: -1, fh: [12, 17], bh: [7, 17], eyes: 'u', mouth: 'n' })); // olhando pro céu
+  // pernas girando rápido demais pra ver: um borrão em forma de 8 com as cores do tênis
+  o.peel = [0, 1, 2, 3].map(k => { const im = mk(hbPose({ hx: 2, b: 1, fh: [5, 13], bh: [3, 15], ff: [9, 18], bf: [8, 18], mouth: 'g' })), g = im.getContext('2d'); g.clearRect(0, 40, 40, 10); const [c, q] = mkCanvas(20, 25); for (let x = 1; x < 19; x++) for (let y = 18; y < 24; y++) { const u = (x - 9.5) / 8.4, v = (y - 21) / 2.7, d = u * u + v * v; if (d > 1) continue; const s = Math.floor((Math.atan2(v, u) / 6.283 + 1) * 8 + k * .5 + Math.sqrt(d) * 2) % 4; q.fillStyle = d < .16 ? pal.skin : [pal.shoe, pal.shoeW || pal.shoe, drk(pal.shoe, .8), pal.skin][s]; q.fillRect(x, y, 1, 1); } crisp(c, HB_OUT); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, 40, 50); return im; });
   o.white = whiten(o.burst[0]);
   o.win = mk(hbPose({ fh: [13, 7], eyes: 'c', mouth: 'g' }));
   o.r1 = o.run[1]; o.r2 = o.run[4]; o.r3 = o.run[7];
@@ -236,33 +240,6 @@ function buildGloop() {
   o.idle = o.idleA[0]; o.idle1 = o.idleA[2]; o.npc = [o.idleA[0], o.idleA[2]]; o.face = kidFace(o.idle); return o;
 }
 // ---------- INIMIGOS (cores do mundo; sombreado colorido; 4 quadros cada) ----------
-const EN_K = 1.25;
-function enemyArt(col) {
-  const [a, , , y] = col, o = {}, eye = (g, x, yy, r = 2.2, lk = 0) => { const e = SE(x, yy, r, r + .4); part(g, '#ffffff', e, .6, 0); pf(g, OUT, SE(x + .6 + lk, yy + .4, r * .45, r * .6)); pf(g, '#ffffff', SE(x - .4, yy - .7, .5, .5)); };
-  const frames = (w, h, fn) => [0, 1, 2, 3].map(i => art2(Math.ceil(w * EN_K), Math.ceil(h * EN_K), g => withK(EN_K, 0, () => fn(g, i))));
-  o.blob = frames(22, 18, (g, i) => { const q = [0, .8, 0, -.8][i]; const b = SU(SE(11, 11 + q * .4, 9.5 + q, 6 - q * .6), SE(11, 7.5 + q, 6.5 + q * .5, 5 - q * .4)); pf3(g, a, b, 2); pf(g, lit(a, 2.2), SE(7 - q * .5, 5.5 + q, 2, 1.2)); pf(g, lit(a, 2.2), SR(5 - q, 8 + q * .5, 1, 2));
-    eye(g, 9, 9 + q * .6); eye(g, 14.5, 9 + q * .6); pf(g, OUT, SC_(10, 13 + q * .3, 13.5, 13 + q * .3, .5)); pf(g, drk(a, 1.6), SR(3 - q, 16.4, 16 + q * 2, .8)); });
-  o.rat = frames(24, 16, (g, i) => { const bob = i % 2 ? -.5 : 0, ang = i * .785;
-    pf(g, '#30304a', SC_(3, 9 + bob, 0, 5 + [0, -1, 0, 1][i], .8));
-    const body = SU(SE(11, 9.5 + bob, 8, 4.5), SP([[17, 6 + bob], [22, 9.5 + bob], [17, 12 + bob]])); pf3(g, a, body, 1.8);
-    const ear = SE(12, 4.5 + bob, 2.4, 2.4); part(g, a, ear, 1); pf(g, '#ff8ab0', SE(12, 4.8 + bob, 1.1, 1.1)); eye(g, 16, 8.5 + bob, 1.8); pf(g, OUT, SR(21, 9 + bob, 2, 1));
-    for (const x of [7, 15]) { const wh = SE(x, 13, 2.6, 2.6); part(g, '#40405a', wh, .6, 0); pf(g, '#a0a0c0', SC_(x - Math.cos(ang) * 1.8, 13 - Math.sin(ang) * 1.8, x + Math.cos(ang) * 1.8, 13 + Math.sin(ang) * 1.8, .45)); pf(g, '#e0e0f0', SE(x, 13, .6, .6)); }
-    pf(g, y, SR(9, 8 + bob, 3, 1)); });
-  o.drone = frames(24, 18, (g, i) => { const rw = [9, 5, 1.5, 5][i];
-    pf(g, '#30304a', SR(11.5, 0, 1, 3)); pf(g, '#c0c8d8', SC_(12 - rw, .8, 12 + rw, .8, .6));
-    const d = SE(12, 7, 5, 4.5); part(g, '#70e8ff', d, 1.4); pf(g, '#ffffff', SE(10.5, 5.5, 1.3, 1)); const b = SE(12, 10.5, 10.5, 3.6); part(g, a, b, 1.6);
-    for (let k = 0; k < 4; k++) pf(g, (k + i) % 2 ? y : '#ffffff', SR(5 + k * 4, 10, 2, 2)); pf(g, '#30304a', SR(7, 14, 1, 3)); pf(g, '#30304a', SR(16, 14, 1, 3)); pf(g, y, SR(6, 16, 3, 1)); pf(g, y, SR(15, 16, 3, 1)); });
-  o.spiky = frames(22, 18, (g, i) => { const bob = i % 2 ? -.6 : 0, st = [[-1, 1], [0, 0], [1, -1], [0, 0]][i];
-    for (const [x, d] of [[6, st[0]], [14, st[1]]]) { const f = SE(x + d * 1.5, 16 - (d > 0 ? .6 : 0), 2.5, 1.4); part(g, '#40405a', f, .6, 0); }
-    const sp = SU(...[3, 7, 11, 15, 19].map((x, k) => SP([[x - 3, 10 + bob], [x, 1 + (k % 2) * 2 + bob], [x + 3, 10 + bob]]))); pf3(g, '#e8eef8', sp, 1.2); const s = SE(11, 11 + bob, 9, 5.5); part(g, a, s, 1.8);
-    pf(g, drk(a), SR(4, 12 + bob, 14, 1)); eye(g, 14, 11 + bob, 1.7); pf(g, OUT, SR(15, 14 + bob, 3, 1)); });
-  o.hopper = frames(22, 18, (g, i) => { const c = [0, 1.2, 2, 1.2][i];
-    for (const x of [5, 16]) { const h = 4 - c * .8; pf(g, '#c0c8d8', SR(x, 16 - h, 2, h)); for (let k = 0; k < 2; k++) pf(g, '#808aa0', SR(x, 16 - h + k * h / 2 + h / 4, 2, .7)); const f = SE(x + 1, 16.5, 3, 1.2); part(g, '#40405a', f, .6, 0); }
-    const b = SE(11, 8.5 + c, 9 + c * .3, 5.5 - c * .25); pf3(g, a, b, 1.8); eye(g, 7, 4 + c, 2.6); eye(g, 15, 4 + c, 2.6); pf(g, OUT, SR(8, 10 + c, 6, 1)); pf(g, '#ff8ab0', SR(9, 11 + c, 4, 1)); pf(g, lit(a, 2), SR(4, 7 + c, 2, 1)); });
-  const dv = enemySprites(col).diver; o.diver = [dv, dv, dv, dv];
-  return o;
-}
-
 function bands(g, cols, w, h, y0 = 0) { const bh = (h - y0) / cols.length; cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.round(y0 + i * bh), w, Math.ceil(bh) + 1); }); }
 
 // ---------- ELENCO ----------
@@ -282,23 +259,6 @@ SPR.lumi = buildKid({ hair: '#40e8f0', skin: '#f0d8ff', eye: '#a040ff', top: '#9
 SPR.gloop = buildGloop();
 SPR.wrench = spr(['........kkkk', 'kkkkkkkkgGgk', 'kGGGGGGGgk..', 'kggggggggk..', 'kkkkkkkkgGgk', '........kkkk'], { k: '#140c1c', g: '#8a92a8', G: '#e4eaf4' });
 
-// ---------- INIMIGOS DA NAVE (sprites de texto) ----------
-const EN_ROWS = {
-  blob: ['................', '................', '................', '......kkkk......', '....kkaaaakk....', '...kaAAaaaaak...', '..kaAwwaawwaak..', '..kaAwkaawkaak..',
-    '.kaaawkaawkaaak.', '.kaaaaaaaaaaaak.', '.kaaaakkkkaaaak.', '.kaaaaaaaaaaaak.', '.kdaaaaaaaaaadk.', '..kddaaaaaaddk..', '...kkkkkkkkkk...', '................'],
-  rat: ['................', '................', '................', '................', '................', '..........kk....', '.........kaak...', '...kkkkkkaaawk..',
-    '..kaAAaaaaaabkk.', '.kaAaaaaaaaaaaak', 'kkaaaaaaaaaakkk.', 'k.kaaaaaaaaak...', 'k..kdk..kdk.....', '.k.kk....kk.....', '................', '................'],
-  drone: ['......kkkk......', '.....kcCCck.....', '....kcCwwCck....', '..kkkkkkkkkkkk..', '.kaAAaaaaaaaaak.', 'kaAaayyaayyaaaak', 'kaaaayyaayyaaaak', '.kdaaaaaaaaaadk.', '..kkkkkkkkkkkk..', '....k.k..k.k....'],
-  spiky: ['..k...k...k.....', '.kwk.kwk.kwk....', '.kwwkkwwkkwwk...', 'kaaaaaaaaaaaak..', 'kaAAaaaaaaaaaak.', 'kaAaaaaaaaaaaak.', 'kaaaaaaaaaawkak.', 'kaaaaaaaaaakkak.',
-    'kdaaaaaaaaaaaak.', '.kddddddddddk...', '..kfk..kfk......', '..kkk..kkk......'],
-  hopper: ['...kk....kk.....', '..kwbk..kwbk....', '..kwwkkkkwwk....', '.kaaaaaaaaaak...', 'kaAAaaaaaaaaak..', 'kaAaakkkkkaaak..', 'kaaaaaaaaaaaak..', '.kaaaaaaaaaak...', 'kfkdaaaaaadkfk..', 'kfkkkkkkkkkkfk..'],
-  diver: ['kk..............', 'kakk............', '.kaakkk.........', '.kaAAaakkkk.....', '..kaAaaaaacckk..', '..kaaaaaaaccwwk.', '..kaaaaaaaccwwk.', '..kdaaaaaacckk..', '.kddddddkkkk....', '.kddkkk.........', 'kdkk............', 'kk..............'],
-};
-function enemySprites(col) {
-  const pal = { k: '#140c1c', a: col[0], A: col[1], d: col[2], w: '#ffffff', b: '#140c1c', c: '#70e8ff', C: '#c8f8ff', y: col[3] || '#ffe040', f: '#3a2a40' };
-  const o = {}; for (const k in EN_ROWS) o[k] = spr(EN_ROWS[k], pal); return o;
-}
-
 // ---------- ITENS ----------
 const PI = { k: '#140c1c', y: '#ffc820', Y: '#fff2a0', d: '#c07800' };
 SPR.coin = [
@@ -315,12 +275,6 @@ SPR.check = spr(['.......kk', '......kgk', 'kk...kgk.', 'kgk.kgk..', '.kgkgk...'
 SPR.heart = spr(['.kk.kk.', 'kRrkrrk', 'kRrrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'], { k: '#140c1c', r: '#ff2850', R: '#ffa0b0' });
 SPR.crate = spr(['kkkkkkkkkkkkkk', 'kWwwwwwwwwwwdk', 'kwkkwwwwwwkkdk', 'kwwkkwwwwkkwdk', 'kwwwkkwwkkwwdk', 'kwwwwkkkkwwwdk', 'kwwwwkkkkwwwdk', 'kwwwkkwwkkwwdk',
   'kwwkkwwwwkkwdk', 'kwkkwwwwwwkkdk', 'kddddddddddddk', 'kkkkkkkkkkkkkk'], { k: '#3a1c0c', W: '#f0b060', w: '#c88038', d: '#8a4a18' });
-SPR.ship = spr([
-  '......kkkk..............', '.....kgGGgk.............', '..kkkkgggggkkkkk........', '.krrRRrrrrrrrrrrkk......', 'krRRrrrrcCCcrrrrrrkk....', 'krrrrrrrcwwcrrrrrrrrkk..',
-  'kyyrrrrrcCCcrrrrrrrrrrk.', 'kOyrrrrrrrrrrrrrrrrrrrrk', 'kyyrrrrrrrrrrrrrrrrdddk.', 'krrrrrrrrrrrrrrrdddkk...', '.kdddddddddddddkkk......', '..kkkkgggggkkkk.........', '.....kgGGgk.............', '......kkkk..............'],
-  { k: '#140c1c', r: '#e83838', R: '#ff8070', d: '#9a1c28', g: '#8a92a8', G: '#e4eaf4', c: '#40c8f0', C: '#a0ecff', w: '#ffffff', y: '#ffd030', O: '#ff8000' });
-SPR.ufo = spr(['......kkkk......', '.....kcCCck.....', '....kcCwwCck....', '..kkkkkkkkkkkk..', '.kmMMmmmmmmmmmk.', 'kmMmmyymmyymmmmk', 'kmmmmyymmyymmmmk', '.kdmmmmmmmmmmdk.', '..kkkkkkkkkkkk..'],
-  { k: '#140c1c', c: '#60ff90', C: '#c0ffd0', w: '#fff', m: '#a0a8c0', M: '#e8eef8', d: '#5a6078', y: '#ff40c0' });
 const PETROWS = [
   ['...kk...', '..kyk...', '.kkkkkk.', 'kaAaaaak', 'kawbwbak', 'kaaaaaak', '.kdddkk.', '..k..k..'],
   ['k......k', 'kk.kk.kk', '.kkaakk.', 'kaAawbak', 'kaawbaak', '.kaaaak.', '..kddk..', '...kk...'],
@@ -333,49 +287,8 @@ SPR.glorp = art(14, 16, g => { ell(g, '#60d040', 7, 6, 6, 6); R(g, '#60d040', 4,
 SPR.emperor = art(18, 20, g => { ell(g, '#60d040', 9, 9, 8, 7); R(g, '#a0f070', 4, 5, 4, 2); R(g, '#ff2020', 4, 8, 3, 2); R(g, '#ff2020', 11, 8, 3, 2); R(g, '#3a8020', 6, 13, 6, 1);
   R(g, '#ffd030', 3, 0, 12, 3); R(g, '#ffd030', 3, -2, 2, 2); R(g, '#ffd030', 8, -3, 2, 3); R(g, '#ffd030', 13, -2, 2, 2); R(g, '#ff40c0', 8, 1, 2, 1); R(g, '#7020a0', 2, 15, 14, 5); R(g, '#ffd030', 8, 15, 2, 5); });
 
-// ---------- CHEFES ----------
-SPR.garra = art(48, 44, g => {
-  R(g, '#3a3a48', 2, 34, 44, 10); for (let i = 0; i < 5; i++) { ell(g, '#6a6a80', 7 + i * 8.5, 39, 3.5, 3.5); R(g, '#222', 6 + i * 8.5, 38, 2, 2); }
-  R(g, '#7a8698', 9, 12, 30, 23); for (let y = 15; y < 35; y += 6) R(g, '#5a6478', 9, y, 30, 2); R(g, '#c0cad8', 12, 12, 4, 23);
-  ell(g, '#80e8ff', 24, 12, 11, 10); ell(g, '#60d040', 24, 13, 6, 6); R(g, '#fff', 20, 11, 3, 3); R(g, '#fff', 26, 11, 3, 3); R(g, '#140c1c', 21, 12, 2, 2); R(g, '#140c1c', 27, 12, 2, 2); R(g, '#c8f8ff', 17, 5, 4, 2);
-  R(g, '#5a6478', 38, 18, 8, 5); R(g, '#e0a020', 44, 14, 4, 6); R(g, '#e0a020', 44, 22, 4, 6);
-  R(g, '#5a6478', 2, 18, 8, 5); R(g, '#e0a020', 0, 15, 3, 12);
-  R(g, '#ff3030', 13, 26, 3, 3); R(g, '#ffd030', 30, 26, 3, 3);
-});
-SPR.cruzador = art(72, 44, g => {
-  ell(g, '#5a2a90', 38, 26, 34, 12); ell(g, '#8040c0', 38, 23, 32, 10); ell(g, '#b070f0', 38, 20, 24, 6);
-  ell(g, '#60ff90', 40, 14, 10, 9); R(g, '#c0ffd0', 35, 8, 4, 3);
-  for (let i = 0; i < 6; i++) R(g, i % 2 ? '#ffd030' : '#ff40c0', 12 + i * 10, 28, 4, 3);
-  R(g, '#40404a', 0, 22, 12, 5); R(g, '#40404a', 4, 32, 12, 4); R(g, '#ff3030', 0, 23, 3, 3);
-});
-function mech(c1, c2) {
-  return art(52, 52, g => {
-    R(g, '#40404e', 12, 38, 8, 14); R(g, '#40404e', 32, 38, 8, 14); R(g, c2, 10, 48, 12, 4); R(g, c2, 30, 48, 12, 4);
-    R(g, c1, 8, 20, 36, 22); R(g, shade(c1, 50), 8, 20, 36, 3); R(g, c2, 8, 30, 36, 3); R(g, '#ff3060', 23, 33, 6, 6);
-    ell(g, '#80e8ff', 26, 16, 12, 11); ell(g, '#60d040', 26, 17, 7, 6); R(g, '#ff2020', 22, 15, 3, 2); R(g, '#ff2020', 28, 15, 3, 2);
-    R(g, '#ffd030', 20, 6, 12, 3); R(g, '#ffd030', 20, 3, 2, 3); R(g, '#ffd030', 25, 2, 2, 4); R(g, '#ffd030', 30, 3, 2, 3);
-    R(g, '#40404e', 0, 22, 9, 8); R(g, '#40404e', 43, 22, 9, 8); R(g, c2, 0, 30, 6, 6); R(g, c2, 46, 30, 6, 6);
-  });
-}
-SPR.mech1 = mech('#7030b0', '#ffc020');
-SPR.mech2 = mech('#c01838', '#ffe060');
 
 // cenas de história
-function drawHouse(g, x, y, night) {
-  R(g, '#140c1c', x - 1, y - 1, 92, 62);
-  R(g, night ? '#6a5a8a' : '#f0d090', x, y, 90, 60); R(g, night ? '#4a3a6a' : '#c8a060', x, y + 56, 90, 4);
-  g.fillStyle = '#140c1c'; g.beginPath(); g.moveTo(x - 8, y + 1); g.lineTo(x + 45, y - 34); g.lineTo(x + 98, y + 1); g.fill();
-  g.fillStyle = night ? '#902030' : '#d83838'; g.beginPath(); g.moveTo(x - 5, y); g.lineTo(x + 45, y - 31); g.lineTo(x + 95, y); g.fill();
-  R(g, '#140c1c', x + 8, y + 12, 18, 16); R(g, night ? '#ffe070' : '#a0e0ff', x + 9, y + 13, 16, 14); R(g, '#140c1c', x + 16, y + 13, 1, 14);
-  R(g, '#140c1c', x + 33, y + 28, 16, 32); R(g, '#8a4a20', x + 34, y + 29, 14, 31); R(g, '#ffd030', x + 44, y + 44, 2, 2);
-  R(g, '#140c1c', x + 56, y + 20, 30, 40); R(g, '#9aa0b0', x + 57, y + 21, 28, 39); for (let i = 0; i < 6; i++) R(g, '#6a7080', x + 57, y + 25 + i * 6, 28, 1);
-}
-function drawUfoBig(g, x, y, t, beam) {
-  if (beam) { g.fillStyle = 'rgba(120,255,150,.35)'; g.beginPath(); g.moveTo(x - 10, y + 8); g.lineTo(x + 10, y + 8); g.lineTo(x + 40, H); g.lineTo(x - 40, H); g.fill(); }
-  R(g, '#140c1c', x - 33, y - 2, 66, 14); ell(g, '#a0a8c0', x, y + 4, 32, 7); ell(g, '#e8eef8', x, y + 2, 26, 4);
-  ell(g, '#60ff90', x, y - 4, 12, 8); R(g, '#c0ffd0', x - 6, y - 9, 4, 2);
-  for (let i = 0; i < 6; i++) R(g, (Math.floor(t * 6) + i) % 2 ? '#ff40c0' : '#ffe040', x - 25 + i * 10, y + 6, 3, 2);
-}
 // aura de energia da Supernova (3 quadros de chama) e o tiro dela
 const AURA = [0, 1, 2].map(f => { const [c, g] = mkCanvas(64, 72), h = k => 1 - Math.abs((k * .37 + f / 3) % 1 - .5) * .34;
   const tong = [[7, 48, 5, 26], [14, 52, 8, 44], [23, 54, 9, 52], [32, 54, 9, 58], [41, 54, 9, 50], [49, 52, 8, 42], [56, 48, 5, 28]];

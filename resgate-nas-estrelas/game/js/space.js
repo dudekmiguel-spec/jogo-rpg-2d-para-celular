@@ -1,38 +1,30 @@
 'use strict';
 // ===== FASE SECRETA: Téo Supernova voando no espaço contra os chefes (só no caminho do final verdadeiro) =====
 let SPC = null;
-const SP_BOSSES = [
-  { name: 'GARRA MK-II', img: () => SPR.garra, sc: 1.5, hp: 150, col: '#ffb030' },
-  { name: 'CRUZADOR GLORP', img: () => SPR.cruzador, sc: 1.3, hp: 190, col: '#c070ff' },
-  { name: 'GLORX TITÃ', img: () => SPR.mech2, sc: 2, hp: 320, col: '#ff3040' },
-];
+// o Imperador vai mudando de forma: a nave-núcleo engole o cruzador e depois vira o Titã
+const SP_BOSSES = [{ form: 'nucleo', hp: 110, col: '#ffb030' }, { form: 'cruzador2', hp: 145, col: '#c070ff' }, { form: 'tita', hp: 230, col: '#ff3040' }];
 function startSpace() {
   SPC = { t: 0, me: { x: -30, y: H / 2, vx: 0, vy: 0, inv: 2, dash: 0, dashCD: 0, shotCD: 0, dx: 1, dy: 0, face: 1, aim: 0 }, fury: 100, intro: 1.4, stars: 0, bi: 0, boss: null, shots: [], eshots: [], items: [], parts: [], trail: [], trT: 0,
-    banner: { s: 'PERSIGA O IMPERADOR!', t: 3, c: '#fff060' }, next: 2.5, fail: false, win: 0, flash: 1, shake: 0, starT: 0 };
+    next: 1.6, fail: false, win: 0, flash: 1, shake: 0, starT: 0 };
   PAUSED = false; sfx('super'); playMusic('super'); go('space');
 }
 const SPACE_V = 165; // velocidade máxima no joystick (a investida é que é rápida)
-function spBoss(i) {
-  const d = SP_BOSSES[i], img = d.img();
-  SPC.boss = { i, d, x: W + 40, y: H / 2, w: img.width * d.sc * .8, h: img.height * d.sc * .8, hp: d.hp, mhp: d.hp, t: 0, st: 'enter', stT: 2, n: 0, fl: 0, hitBy: -1, laser: null };
-  SPC.banner = { s: d.name + '!', t: 2.5, c: d.col };
-}
+function spBoss(i, x = W + 90, y = H / 2) { const d = SP_BOSSES[i], b = BOSS[d.form]; SPC.boss = { i, d, x, y, w: b.w * .74, h: b.h * .74, hp: d.hp, mhp: d.hp, t: 0, a: 0, st: x > W ? 'enter' : 'idle', stT: 2, n: 0, fl: 0, laser: null }; }
 const spBtn = () => ({ dash: { x: W - SAFE_R - 40, y: H - 46, r: 26 }, blast: { x: W - SAFE_R - 96, y: H - 30, r: 20 } });
 function spHurt() { const m = SPC.me; if (m.inv > 0 || m.dash > 0) return; SPC.fury -= 15; m.inv = 1.2; SPC.shake = .3; sfx('hurt'); spBurst(m.x, m.y, '#ffe040', 16); }
 function spBurst(x, y, col, n = 12, sp = 140) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(20, sp); SPC.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(.3, .8), col }); } }
 function spHitBoss(dmg, x, y) {
-  const b = SPC.boss; if (!b || b.hp <= 0 || b.st === 'enter') return;
+  const b = SPC.boss; if (!b || b.hp <= 0 || b.st === 'enter' || SPC.morph) return;
   b.hp -= dmg; b.fl = .1; sfx('hit'); spBurst(x, y, '#ffffff', 6, 90);
   if (b.hp <= 0) {
     sfx('boom'); SPC.shake = 1; spBurst(b.x, b.y, b.d.col, 70, 260); SPC.flash = .8;
     for (let k = 0; k < 8; k++) SPC.items.push({ x: b.x + rnd(-30, 30), y: b.y + rnd(-30, 30), vx: rnd(-60, 20), vy: rnd(-60, 60) });
-    if (b.i === SP_BOSSES.length - 1) { SPC.win = .01; SPC.boss = null; } else { SPC.boss = null; SPC.next = 3; SPC.fury = Math.min(100, SPC.fury + 30); SPC.banner = { s: 'PRÓXIMO: ' + SP_BOSSES[b.i + 1].name, t: 2.5, c: '#ffffff' }; }
+    if (b.i === SP_BOSSES.length - 1) { SPC.win = .01; SPC.boss = null; } else { SPC.morph = { t: 0, b, a: b.d.form, to: SP_BOSSES[b.i + 1].form }; b.laser = null; SPC.eshots = []; SPC.fury = Math.min(100, SPC.fury + 30); sfx('charge'); }
   }
 }
 function updateSpace(dt) {
   const m = SPC.me, bt = spBtn();
   SPC.t += dt; if (SPC.shake > 0) SPC.shake -= dt; if (SPC.flash > 0) SPC.flash -= dt;
-  if (SPC.banner) { SPC.banner.t -= dt; if (SPC.banner.t <= 0) SPC.banner = null; }
   if (SPC.win) { SPC.win += dt; if (Math.random() < .5) spBurst(W * .7 + rnd(-60, 60), H / 2 + rnd(-60, 60), ['#ffe040', '#ff4060', '#ffffff'][Math.floor(rnd(0, 3))], 8, 200); if (SPC.win > 3.2) { SPC = null; finishGame('supernova'); } return; }
   if (SPC.fail) return;
   if (SPC.intro > 0) { SPC.intro -= dt; m.x += (Math.max(90, SAFE_L + 90) - m.x) * dt * 3.5; m.vx = SPC.intro > .5 ? 200 : 0; updTrail(dt); return; } // entra voando
@@ -56,11 +48,16 @@ function updateSpace(dt) {
   SPC.items = SPC.items.filter(it => !it.got && it.x > -20);
   if (SPC.fury <= 0) { SPC.fury = 0; SPC.fail = true; sfx('boom'); spBurst(m.x, m.y, '#ffe040', 40, 200); return; }
   // chefes
+  if (SPC.morph) { // muda de forma na frente do Téo
+    const q = SPC.morph, o = q.b; q.t += dt; o.x += (W - 116 - o.x) * dt * 2; o.y += (H / 2 - o.y) * dt * 2; SPC.shake = q.t > 1 ? .1 : 0; if (Math.floor(q.t * 5) !== Math.floor((q.t - dt) * 5)) tone(120 + q.t * 160, 300 + q.t * 260, .16, 'sawtooth', .05);
+    if (q.t > 1 && q.t < 2.7) { const a = Math.random() * 6.28; SPC.parts.push({ x: o.x + Math.cos(a) * 120, y: o.y + Math.sin(a) * 120, vx: -Math.cos(a) * 280, vy: -Math.sin(a) * 280, life: .4, col: Math.random() < .5 ? '#ff50c0' : '#ffffff' }); }
+    if (q.t >= MORPH_T) { SPC.morph = null; SPC.bi = o.i + 2; spBoss(o.i + 1, o.x, o.y); SPC.flash = .7; SPC.shake = .7; sfx('super'); spBurst(o.x, o.y, '#ffffff', 50, 280); }
+  }
   if (!SPC.boss && SPC.next > 0) { SPC.next -= dt; if (SPC.next <= 0) spBoss(SPC.bi++); }
-  const b = SPC.boss;
+  const b = SPC.morph ? null : SPC.boss;
   if (b) {
-    b.t += dt; b.fl -= dt; b.stT -= dt;
-    const homeX = W - 70 - (b.i === 2 ? 30 : 0);
+    b.a = clamp(1 - b.stT / .6, 0, 1); b.t += dt; b.fl -= dt; b.stT -= dt;
+    const homeX = W - 86 - b.i * 14;
     if (b.st === 'enter') { b.x += (homeX - b.x) * dt * 2; if (b.stT <= 0) { b.st = 'idle'; b.stT = 1; } }
     else {
       if (b.st !== 'charge') { b.x += (homeX - b.x) * dt * 2; b.y += ((H / 2 + Math.sin(b.t * (b.i === 1 ? 1.3 : .9)) * 60) - b.y) * dt * 2; }
@@ -108,11 +105,10 @@ function drawSpace() {
   bx.save(); bx.translate(Math.round(sh), 0);
   for (const it of SPC.items) { const f = Math.floor(t * 8 + it.y) % 2; bx.drawImage(SPR.frag, Math.round(it.x - 6), Math.round(it.y - 6)); if (f) R(bx, '#ffffff', Math.round(it.x), Math.round(it.y - 8), 1, 2); }
   const b = SPC.boss;
-  if (b) {
+  if (SPC.morph) drawMorph(bx, SPC.morph.a, SPC.morph.to, SPC.morph.t, b.x, b.y);
+  else if (b) {
     if (b.laser) { const L_ = b.laser, on = L_.t < L_.fire; bx.strokeStyle = on ? '#ffffff' : 'rgba(255,60,80,.6)'; bx.lineWidth = on ? 9 : 1; bx.beginPath(); bx.moveTo(b.x, b.y); bx.lineTo(b.x + Math.cos(L_.a) * 600, b.y + Math.sin(L_.a) * 600); bx.stroke(); if (on) { bx.strokeStyle = '#ff3050'; bx.lineWidth = 4; bx.stroke(); } }
-    const img = b.d.img(), w = img.width * b.d.sc, h = img.height * b.d.sc; bx.imageSmoothingEnabled = false;
-    bx.save(); bx.translate(Math.round(b.x + w / 2), Math.round(b.y - h / 2 + Math.sin(b.t * 3) * 2)); bx.scale(-1, 1); bx.drawImage(img, 0, 0, w, h); bx.restore();
-    if (b.fl > 0) { bx.globalAlpha = .5; bx.fillStyle = '#fff'; bx.fillRect(b.x - w / 2, b.y - h / 2, w, h); bx.globalAlpha = 1; }
+    drawForm(bx, b.d.form, b.x, b.y, { t: b.t, a: b.a }, b.fl > 0 ? 1 : 0);
   }
   for (const s of SPC.eshots) { R(bx, OUT, Math.round(s.x - s.r - 1), Math.round(s.y - s.r - 1), s.r * 2 + 2, s.r * 2 + 2); R(bx, s.col, Math.round(s.x - s.r), Math.round(s.y - s.r), s.r * 2, s.r * 2); R(bx, s.rock ? '#806048' : '#ffffff', Math.round(s.x - s.r / 2), Math.round(s.y - s.r / 2), Math.max(1, s.r / 2), Math.max(1, s.r / 2)); }
   for (const s of SPC.shots) novaShot(bx, s.x, s.y, s.vx < 0, t);
@@ -132,19 +128,14 @@ function spaceUi() {
   if (!SPC) return;
   const l = SAFE_L + 6, r = W - SAFE_R - 6, low = SPC.fury < 25;
   drawSprUi(SPR.boySuper.face, l, 2, .75);
-  txt('FÚRIA', l + 24, 10, 8, low && Math.floor(SPC.t * 6) % 2 ? '#ff4060' : '#ffe040');
-  bar(l + 70, 6, 110, 7, SPC.fury / 100, low ? '#ff4060' : (Math.floor(SPC.t * 10) % 2 ? '#fff060' : '#ffb020'));
-  txt('✦ ' + SPC.stars, l + 24, 24, 8, '#ffffff');
+  drawSprUi(POWER_ICON.furia, l + 26, 3, 1.1);
+  bar(l + 42, 6, 110, 7, SPC.fury / 100, low ? '#ff4060' : (Math.floor(SPC.t * 10) % 2 ? '#fff060' : '#ffb020'));
+  drawSprUi(SPR.frag, l + 27, 17, .9); txt(SPC.stars + '', l + 42, 23, 8, '#ffffff');
   if (btn(r - 22, 3, 22, 16, 'II', '#404860')) PAUSED = true;
-  const b = SPC.boss; if (b && b.st !== 'enter') { txt(b.d.name, W / 2, 34, 8, b.d.col, 'center'); bar(W / 2 - 90, 40, 180, 5, b.hp / b.mhp, b.d.col); }
-  if (SPC.banner && !SPC.fail) txt(SPC.banner.s, W / 2, 90, 16, SPC.banner.c, 'center');
-  if (SPC.t < 6 && !SPC.fail) txt('JOYSTICK = VOAR · A = INVESTIDA · B = TIRO · PEGUE ✦', W / 2, 62, 8, '#ffffff', 'center');
+  const b = SPC.boss; if (b && b.st !== 'enter') if (!SPC.morph) { bar(W / 2 - 40, 9, 160, 6, b.hp / b.mhp, b.d.col); drawSprUi(SPR.emperor, W / 2 - 62, 3, 1); }
   if (!SPC.fail && !SPC.win && !PAUSED) drawStick();
   const bt = spBtn(), pad = (c, label, on, col) => { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fillStyle = `rgba(${col},${on ? .5 : .22})`; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${col},.75)`; ctx.stroke(); txt(label, c.x, c.y + 1, 8, '#fff', 'center'); };
   pad(bt.dash, 'A', held2(bt.dash), '255,230,60'); pad(bt.blast, 'B', held2(bt.blast), '255,120,120');
-  if (SPC.fail) {
-    ctx.fillStyle = 'rgba(0,0,0,.65)'; ctx.fillRect(0, 0, W, H); txt('A SUPERNOVA SE APAGOU...', W / 2, 80, 16, '#ff6080', 'center'); txt('PEGUE ESTRELAS ✦ PARA MANTER A FÚRIA!', W / 2, 104, 8, '#ffffff', 'center');
-    if (btn(W / 2 - 70, 130, 140, 26, 'TENTAR DE NOVO', '#20a050')) { const bi = Math.max(0, SPC.bi - 1); startSpace(); SPC.bi = bi; SPC.next = 1.5; SPC.banner = null; }
-  }
+  if (SPC.fail) { SPC.res = SPC.res || { t: 0 }; resultUi(SPC.res, null, again => { const bi = Math.max(0, SPC.bi - 1); if (!again) { SPC = null; go('map'); return; } startSpace(); SPC.bi = bi; SPC.next = 1; }); if (!SPC) return; }
   if (PAUSED) pauseUi(() => { SPC = null; go('map'); });
 }
