@@ -42,8 +42,9 @@ function pstats() {
 }
 const partsCount = () => Object.values(S.parts).reduce((a, l) => a + l.filter(Boolean).length, 0);
 const fragCount = () => S.frags.filter(Boolean).length;
-// a Forma Supernova vem de vencer o TÉO SOMBRIO (o cantor secreto, que só aparece depois dos outros 4)
-const superUnlocked = () => !!(S.rhy && S.rhy.sombra);
+// a Forma Supernova vem de vencer TODO o pessoal da música com nota A ou S
+const notaA = id => !!S.rhy && 'AS'.includes(S.rhy[id] || '-');
+const superUnlocked = () => Object.keys(SINGERS).every(notaA);
 const goldCount = () => S.gold.filter(Boolean).length;
 
 // ---------- HISTÓRIA ----------
@@ -51,7 +52,7 @@ const ENDINGS = {
   mae: { t: 'FINAL: A MAMÃE', c: '#70f0c8', secret: false, hint: 'Escolha a mãe.' },
   irma: { t: 'FINAL: A IRMÃ', c: '#ffa0d0', secret: false, hint: 'Escolha a irmã.' },
   troca: { t: 'FINAL SECRETO: A TROCA', c: '#ffd040', secret: true, hint: 'Ache as 3 Peças Douradas do espaço.' },
-  supernova: { t: 'FINAL VERDADEIRO: SUPERNOVA', c: '#fff060', secret: true, hint: 'Vença o TÉO SOMBRIO no ritmo e recuse escolher.' },
+  supernova: { t: 'FINAL VERDADEIRO: SUPERNOVA', c: '#fff060', secret: true, hint: 'Tire A em todas as músicas e recuse escolher.' },
 };
 const END_ORDER = ['mae', 'irma', 'troca', 'supernova'];
 

@@ -4,7 +4,7 @@ let SPC = null;
 // o Imperador vai mudando de forma: a nave-núcleo engole o cruzador e depois vira o Titã
 const SP_BOSSES = [{ form: 'nucleo', hp: 110, col: '#ffb030' }, { form: 'cruzador2', hp: 145, col: '#c070ff' }, { form: 'tita', hp: 230, col: '#ff3040' }];
 function startSpace() {
-  SPC = { t: 0, me: { x: -30, y: H / 2, vx: 0, vy: 0, inv: 2, dash: 0, dashCD: 0, shotCD: 0, dx: 1, dy: 0, face: 1, aim: 0 }, fury: 100, intro: 1.4, stars: 0, bi: 0, boss: null, shots: [], eshots: [], items: [], parts: [], trail: [], trT: 0,
+  SPC = { t: 0, me: { x: -30, y: H / 2, vx: 0, vy: 0, inv: 2, dash: 0, dashCD: 0, shotCD: 0, dx: 1, dy: 0, face: 1, aim: 0, an: novoAn() }, fury: 100, intro: 1.4, stars: 0, bi: 0, boss: null, shots: [], eshots: [], items: [], parts: [], trail: [], trT: 0,
     next: 1.6, fail: false, win: 0, flash: 1, shake: 0, starT: 0 };
   PAUSED = false; sfx('super'); playMusic('super'); go('space');
 }
@@ -72,9 +72,9 @@ function updateSpace(dt) {
   SPC.shots = SPC.shots.filter(s => s.life > 0 && s.x < W + 20 && s.x > -20); SPC.eshots = SPC.eshots.filter(s => s.life > 0 && s.x > -20 && s.x < W + 20 && s.y > -20 && s.y < H + 20);
   for (const p of SPC.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; } SPC.parts = SPC.parts.filter(p => p.life > 0);
 }
-function updTrail(dt) { const m = SPC.me; SPC.trT -= dt; if (SPC.trT <= 0 && (m.dash > 0 || SPC.intro > 0)) { SPC.trT = .03; SPC.trail.push({ x: m.x, y: m.y, life: .2, im: spFrame(m, SPC.t), f: m.face }); } for (const q of SPC.trail) q.life -= dt; SPC.trail = SPC.trail.filter(q => q.life > 0); }
+function updTrail(dt) { spAnim(dt); const m = SPC.me; SPC.trT -= dt; if (SPC.trT <= 0 && (m.dash > 0 || SPC.intro > 0)) { SPC.trT = .03; SPC.trail.push({ x: m.x, y: m.y, life: .2, im: m.im, f: m.face }); } for (const q of SPC.trail) q.life -= dt; SPC.trail = SPC.trail.filter(q => q.life > 0); }
 // quadro certo pra cada ação: investida, tiro, planar, subir, descer ou parado
-function spFrame(m, t) { const S_ = SPR.boySuper, f = Math.floor(t * 10) % 2; return m.dash > 0 || SPC.intro > .4 ? S_.dash[f] : m.aim > 0 ? S_.shoot[m.aim > .14 ? 0 : 1] : Math.abs(m.vx) > 45 ? S_.glide[f] : m.vy < -50 ? S_.up[f] : m.vy > 50 ? S_.fall : S_.hover[f]; }
+const spAnim = dt => { const m = SPC.me; return m.im = animVoo(m.an, { vx: m.vx, vy: m.vy, face: m.face, dash: SPC.intro > .4 ? 1 : m.dash, aim: m.aim > 0 ? 1 - m.aim / .26 : -1 }, dt); };
 function held2(c) { return touches.some(p => Math.hypot(p.x - c.x, p.y - c.y) < c.r * 1.35); }
 function spBossAttack(b) {
   const m = SPC.me, shoot = (a, v, r = 4, col = b.d.col, home = false) => SPC.eshots.push({ x: b.x - b.w * .3, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, col, life: 5, home }), aim = Math.atan2(m.y - b.y, m.x - b.x + b.w * .3);
@@ -103,7 +103,7 @@ function drawSpace() {
   for (const [n, sp, c, len] of [[60, 40, '#6070a0', 1], [40, 120, '#c0c8ff', 3], [18, 320, '#ffffff', 10]]) for (let i = 0; i < n; i++) { const x = ((hash(i * 7 + sp) * 2000 - t * sp) % W + W) % W, y = Math.floor(hash(i * 13 + sp) * H); bx.fillStyle = c; bx.fillRect(Math.floor(x), y, len, 1); }
   if (!SPC) return;
   bx.save(); bx.translate(Math.round(sh), 0);
-  for (const it of SPC.items) { const f = Math.floor(t * 8 + it.y) % 2; bx.drawImage(SPR.frag, Math.round(it.x - 6), Math.round(it.y - 6)); if (f) R(bx, '#ffffff', Math.round(it.x), Math.round(it.y - 8), 1, 2); }
+  for (const it of SPC.items) { const f = Math.floor(t * 8 + it.y) % 2; bx.drawImage(SPR.estrela, Math.round(it.x - 6), Math.round(it.y - 6)); if (f) R(bx, '#ffffff', Math.round(it.x), Math.round(it.y - 8), 1, 2); }
   const b = SPC.boss;
   if (SPC.morph) drawMorph(bx, SPC.morph.a, SPC.morph.to, SPC.morph.t, b.x, b.y);
   else if (b) {
@@ -114,9 +114,8 @@ function drawSpace() {
   for (const s of SPC.shots) novaShot(bx, s.x, s.y, s.vx < 0, t);
   const m = SPC.me;
   if (!SPC.fail && !(m.inv > 0 && Math.floor(t * 20) % 2)) {
-    for (const q of SPC.trail) { bx.globalAlpha = q.life * 2.2; drawSpr(bx, q.im, q.x - 20, q.y - 30, q.f < 0); } bx.globalAlpha = 1;
-    bx.save(); bx.translate(Math.round(m.x), Math.round(m.y)); bx.rotate(m.dash > 0 ? Math.atan2(m.dy, Math.abs(m.dx)) * m.face : clamp(m.vy / SPACE_V, -1, 1) * .3 * m.face * (Math.abs(m.vx) > 45 ? 1 : 0));
-    bx.globalAlpha = .75; bx.drawImage(AURA[Math.floor(t * 12) % 3], -32, -44); bx.globalAlpha = 1; drawSpr(bx, spFrame(m, t), -20, -30, m.face < 0); bx.restore();
+    for (const q of SPC.trail) { bx.globalAlpha = q.life * 2.2; drawSpr(bx, q.im, q.x - KID_W / 2, q.y - KID_FOOT + 22, q.f < 0); } bx.globalAlpha = 1;
+    drawAura(bx, m.x, m.y, m.an.ang * m.face, t); bx.save(); bx.translate(Math.round(m.x), Math.round(m.y)); if (m.dash > 0) bx.rotate(Math.atan2(m.dy, Math.abs(m.dx)) * m.face); drawSpr(bx, m.im || SPR.boySuper.idle, -KID_W / 2, -KID_FOOT + 22, m.face < 0); bx.restore();
     if (Math.random() < .7) SPC.parts.push({ x: m.x - m.face * 14, y: m.y + rnd(-4, 8), vx: -m.face * 120, vy: rnd(-10, 10), life: .25, col: Math.random() < .5 ? '#ffe040' : '#ffffff' });
   }
   for (const p of SPC.parts) { bx.fillStyle = p.col; bx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
@@ -130,7 +129,7 @@ function spaceUi() {
   drawSprUi(SPR.boySuper.face, l, 2, .75);
   drawSprUi(POWER_ICON.furia, l + 26, 3, 1.1);
   bar(l + 42, 6, 110, 7, SPC.fury / 100, low ? '#ff4060' : (Math.floor(SPC.t * 10) % 2 ? '#fff060' : '#ffb020'));
-  drawSprUi(SPR.frag, l + 27, 17, .9); txt(SPC.stars + '', l + 42, 23, 8, '#ffffff');
+  drawSprUi(SPR.estrela, l + 27, 17, .9); txt(SPC.stars + '', l + 42, 23, 8, '#ffffff');
   if (btn(r - 22, 3, 22, 16, 'II', '#404860')) PAUSED = true;
   const b = SPC.boss; if (b && b.st !== 'enter') if (!SPC.morph) { bar(W / 2 - 40, 9, 160, 6, b.hp / b.mhp, b.d.col); drawSprUi(SPR.emperor, W / 2 - 62, 3, 1); }
   if (!SPC.fail && !SPC.win && !PAUSED) drawStick();

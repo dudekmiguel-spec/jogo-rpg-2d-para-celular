@@ -45,13 +45,13 @@ const towards = (h, t, f) => h + (((t - h + 540) % 360) - 180) * f;
 function lit(c, k = 1) { const [h, s, l] = rgb2hsl(c); return hsl2hex(towards(h, 55, .18 * k), s + .04, l + .13 * k); }
 function drk(c, k = 1) { const [h, s, l] = rgb2hsl(c); return hsl2hex(towards(h, 255, .2 * k), s + .1, l - .15 * k); }
 // KS/KOY: escala/deslocamento aplicados na hora de criar a forma (sprites maiores sem refazer as poses)
-let KS = 1, KOY = 0;
-const SE = (cx, cy, rx, ry) => (cx *= KS, cy = (cy + KOY) * KS, rx *= KS, ry *= KS, { bb: [cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1], f: (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 });
-const SC_ = (x0, y0, x1, y1, r) => (x0 *= KS, x1 *= KS, y0 = (y0 + KOY) * KS, y1 = (y1 + KOY) * KS, r *= KS, { bb: [Math.min(x0, x1) - r - 1, Math.min(y0, y1) - r - 1, Math.max(x0, x1) + r + 1, Math.max(y0, y1) + r + 1],
+let KS = 1, KOY = 0, KOX = 0;
+const SE = (cx, cy, rx, ry) => (cx = (cx + KOX) * KS, cy = (cy + KOY) * KS, rx *= KS, ry *= KS, { bb: [cx - rx - 1, cy - ry - 1, cx + rx + 1, cy + ry + 1], f: (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 });
+const SC_ = (x0, y0, x1, y1, r) => (x0 = (x0 + KOX) * KS, x1 = (x1 + KOX) * KS, y0 = (y0 + KOY) * KS, y1 = (y1 + KOY) * KS, r *= KS, { bb: [Math.min(x0, x1) - r - 1, Math.min(y0, y1) - r - 1, Math.max(x0, x1) + r + 1, Math.max(y0, y1) + r + 1],
   f: (x, y) => { const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy || 1, t = clamp(((x - x0) * dx + (y - y0) * dy) / l, 0, 1); return (x - x0 - t * dx) ** 2 + (y - y0 - t * dy) ** 2 <= r * r; } });
-const SP = pts => { pts = pts.map(p => [p[0] * KS, (p[1] + KOY) * KS]); const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return { bb: [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1],
+const SP = pts => { pts = pts.map(p => [(p[0] + KOX) * KS, (p[1] + KOY) * KS]); const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); return { bb: [Math.min(...xs) - 1, Math.min(...ys) - 1, Math.max(...xs) + 1, Math.max(...ys) + 1],
   f: (x, y) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; } }; };
-const SR = (x, y, w, h) => (x *= KS, y = (y + KOY) * KS, w *= KS, h *= KS, { bb: [x - 1, y - 1, x + w + 1, y + h + 1], f: (px, py) => px >= x && px < x + w && py >= y && py < y + h });
+const SR = (x, y, w, h) => (x = (x + KOX) * KS, y = (y + KOY) * KS, w *= KS, h *= KS, { bb: [x - 1, y - 1, x + w + 1, y + h + 1], f: (px, py) => px >= x && px < x + w && py >= y && py < y + h });
 const SU = (...s) => ({ bb: [Math.min(...s.map(q => q.bb[0])), Math.min(...s.map(q => q.bb[1])), Math.max(...s.map(q => q.bb[2])), Math.max(...s.map(q => q.bb[3]))], f: (x, y) => s.some(q => q.f(x, y)) });
 const SI = (a, b) => ({ bb: a.bb, f: (x, y) => a.f(x, y) && b.f(x, y) });
 const SD = (a, b) => ({ bb: a.bb, f: (x, y) => a.f(x, y) && !b.f(x, y) });
@@ -68,11 +68,6 @@ function art2(w, h, draw, ol = OUT) { const [c, g] = mkCanvas(w, h); draw(g); re
 const OUT = '#1a0f2e';
 function crop(c, x, y, w, h) { const [o, g] = mkCanvas(w, h); g.drawImage(c, -x, -y); return o; }
 
-// ---------- PERSONAGENS HUMANOS: todos na MESMA base de pixel art ----------
-// Grade de 20x25 pixels (adulto: 20x30) desenhada em 2x, pixel grosso e contorno de 1 pixel, olhando pra direita.
-// Só mudam a cabeça (cabelo/boné), as cores e a roupa; o corpo, as poses e os quadros são os mesmos pra todo mundo.
-const KID_K = 4 / 3, KID_OY = 1.5, KID_W = 40, KID_H = 50, KID_FOOT = 48; // pé encosta no y 48 do sprite
-function withK(k, oy, fn) { const a = KS, b = KOY; KS = k; KOY = oy; try { return fn(); } finally { KS = a; KOY = b; } }
 // contorno interno num tom escuro da própria peça: só onde a peça encosta em outra já desenhada (gelatina, inimigos)
 function rim(g, s, col) {
   const w = g.canvas.width, h = g.canvas.height, d = g.getImageData(0, 0, w, h).data, op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
@@ -85,143 +80,8 @@ function rim(g, s, col) {
 function part(g, col, s, sh = 1.4, hl = 1, dk = drk) { pf(g, col, s); pf(g, dk(col), SD(s, SM(s, -sh, -sh))); if (hl) pf(g, lit(col), SD(s, SM(s, hl, hl))); rim(g, s, dk(col, 2.2)); }
 // sombra de pele: quente e suave
 function skd(c, k = 1) { const [h, s, l] = rgb2hsl(c); return hsl2hex(towards(h, 12, .12 * k), s, l - .085 * k); }
-const kidFace = img => crop(img, 6, 2, 28, 28);
 
-// cabeça base (12x11): s = pele, S = sombra da pele. Os cabelos vão por cima (h/H/d = cabelo normal/claro/escuro,
-// c/C/b = boné, p = laço, x = apaga). '.' mantém o que está embaixo. ox = colunas à esquerda da cabeça (rabo de cavalo).
-const HB_SKULL = ['...ssssss...', '.ssssssssss.', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss',
-  'ssssssssssss', 'ssssssssssssS', '.sssssssssss', '..Sssssssss.', '...SSssssss.'];
-const HAIR = {
-  teo: { ox: 2, rows: ['......h...h...', '.....hhh.hhh..', '...hhhHHhhhhh.', '.hhhhHHhhhhhhh', 'hhhhhhhhhhhhhh', '..hhhhhhhhh.h.', '.dhhhh........', 'ddhhh.........', '..dhh.........', '...d..........'] },
-  super: { ox: 2, top: 1, rows: ['...h...h...h..', '..hH..hH..hh..', '..hHh.hHhhhh..', '..hHHhhHhhhhh.', 'hhhhHHhhhhhhhh', '.hhhhhhhhhhhhh', 'hhhhhhhhhhh.h.', '.dhhhh........', 'ddhhh.........', '..dhh.........', '..dd..........'] },
-  super2: { ox: 2, top: 2, rows: ['....h....h....', '..h.hh..hh..h.', '..hH.hH.hhh...', '...hHhhHhhhh..', 'h.hHHhhHhhhhh.', '.hhhHHhhhhhhhh', 'hhhhhhhhhhhhhh', '.hhhhhhhhhh.h.', 'hdhhhh........', '.dhhh.........', 'dhdh..........', '..d...........'] },
-  lia: { ox: 2, rows: ['......hhhh....', '....hhHHhhhh..', '.pp.hhHhhhhhh.', 'hpphhhhhhhhhhh', 'hhhhhhhhhhhhhh', 'hhhhhhhhh.h.hh', '.hhhhhh.......', '.hhhhh........', '.hhhh.........', '..h...........'] },
-  mom: { ox: 1, rows: ['.....hhhh....', '...hhHHhhhh..', '..hhHhhhhhhh.', '.hhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhhhh......', 'hhhhh........', 'hhhhh........', 'hhhh.........', 'hhhh.........', 'dhh..........', 'dd...........'] },
-  zeca: { rows: ['....cccc....', '..ccCCcccc..', '.ccCcccccccc', '.cccccccccccbb', 'hhhhhhhhhh..', 'dhhhhh.h....', 'dhhh........', 'dhh.........', '.d..........'] },
-  brasa: { top: 1, rows: ['...hHh......', '..hHHhhh....', '.hHHhhhhh...', '.hhhhhhhhhh.', 'ddddhhhhhhh.', 'ddddddd.hh..', 'ddddd.......', 'dddd........', 'ddd.........', '.d..........'] },
-  lumi: { ox: 2, top: 1, rows: ['...H....H.....', '..hh..hhh.....', '..hhhhhhhhh...', '.hhhHHhhhhhh..', 'hhhHHhhhhhhhh.', '.hhhhhhhhhhhhh', 'hhhhhhhhhh.h.h', '.hhhhhh.......', 'hhhhh.........', '.hhhh.........', 'hhh...........', '.h............'] },
-};
-const HB_OUT = '#140c1c';
-// pose padrão (coordenadas da grade): mãos (fh/bh), tornozelos (ff/bf), cabeça (hx/hy), corpo abaixado (b)
-const hbPose = o => Object.assign({ fh: [11, 16], bh: [8, 16], ff: [10, 20], bf: [7, 20], hx: 0, hy: 0, b: 0, eyes: 'n', mouth: 'n', mic: false }, o);
-function hbDraw(pal, look, p, H = 25) {
-  const W = 20, tall = H - 25, col = new Array(W * H).fill(null), lay = new Int8Array(W * H).fill(-1); let L = 0;
-  const put = (x, y, c) => { if (!c || x < 0 || y < 0 || x >= W || y >= H) return; col[y * W + x] = c; lay[y * W + x] = L; };
-  const blk = (x, y, c) => { put(x, y, c); put(x + 1, y, c); put(x, y + 1, c); put(x + 1, y + 1, c); };
-  const limb = (x0, y0, x1, y1, cf) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1); for (let i = 0; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); blk(x, y, cf(i / n, y)); } };
-  const b = p.b, skin = pal.skin, dk = (c, back) => back ? drk(c, .55) : c;
-  const arm = (sx, sy, [hx, hy], back) => { hy++; limb(sx, sy, hx, hy + b, t => dk(t < .4 ? pal.top : skin, back)); blk(hx, hy + b, dk(pal.glove || skin, back)); };
-  const leg = ([fx, fy], hipx, back) => {
-    fy += tall; const legc = pal.legs || skin;
-    limb(hipx, 18, fx, fy, (t, y) => dk(!look.dress && (y <= 18 || pal.legs) ? (pal.shorts || legc) : legc, back));
-    const s = dk(pal.shoe, back), w = dk(pal.shoeW || pal.shoe, back);
-    put(fx, fy + 1, s); put(fx + 1, fy + 1, w); put(fx + 2, fy + 1, s);
-    for (let x = 0; x < 4; x++) put(fx + x, fy + 2, x === 3 ? lit(s, .8) : pal.sole ? dk(pal.sole, back) : drk(s, .5));
-  };
-  // 0: braço de trás, 1: perna de trás, 2: perna da frente, 3: tronco, 4: cabeça, 5: braço da frente
-  L = 0; arm(8, 14 + b, p.bh, true);
-  L = 1; leg(p.bf, 8, true);
-  L = 2; leg(p.ff, 10, false);
-  L = 3;
-  for (let y = 13 + b; y <= 17; y++) for (let x = 7; x <= 12; x++) put(x, y, x === 7 ? drk(pal.top, .5) : y === 17 && !look.dress ? (pal.shorts || pal.top) : pal.top);
-  if (pal.star && !look.dress) { put(9, 15, pal.star); put(10, 15, pal.star); put(9, 16, drk(pal.star, .5)); put(10, 16, pal.star); }
-  if (look.dress) { const bot = 19 + (look.long ? tall - 2 : 0); for (let y = 16; y <= bot; y++) { const g = Math.min(2, (y - 15) >> 1); for (let x = 7 - g; x <= 12 + g; x++) put(x, y, y === bot ? lit(pal.top, .9) : x <= 7 - g ? drk(pal.top, .5) : pal.top); } }
-  L = 4;
-  const hd = HAIR[look.hair], ox = hd.ox || 0, top = hd.top || 0, hx0 = 4 + p.hx, hy0 = 2 + p.hy + b;
-  const cm = { h: pal.hair, H: lit(pal.hair, 1.3), d: drk(pal.hair, .9), s: skin, S: skd(skin, 1.3), c: pal.cap, C: pal.cap && lit(pal.cap, 1.2), b: pal.cap && drk(pal.cap, 1), p: '#ff4a98' };
-  HB_SKULL.forEach((r, y) => [...r].forEach((ch, x) => put(hx0 + x, hy0 + y, cm[ch])));
-  hd.rows.forEach((r, y) => [...r].forEach((ch, x) => { const X = hx0 + x - ox, Y = hy0 + y - top; if (ch === 'x') { col[Y * W + X] = null; lay[Y * W + X] = -1; } else if (ch !== '.') put(X, Y, cm[ch]); }));
-  if (!look.noEar) { put(hx0 + 4, hy0 + 6, skd(skin, 1.3)); put(hx0 + 5, hy0 + 6, skin); put(hx0 + 4, hy0 + 7, skin); put(hx0 + 5, hy0 + 7, skd(skin, 1.3)); }
-  const F = (x, y, c) => put(hx0 + x, hy0 + y, c), K = '#1e1030';
-  if (p.eyes === 'n') { F(8, 5, '#ffffff'); F(8, 6, '#ffffff'); F(9, 5, K); F(9, 6, pal.eye); }
-  else if (p.eyes === 'u') { F(8, 3, '#ffffff'); F(9, 3, K); F(8, 4, '#ffffff'); F(9, 4, pal.eye); }
-  else if (p.eyes === 'b') { F(8, 6, K); F(9, 6, K); }
-  else if (p.eyes === 'c') { F(8, 6, K); F(9, 5, K); F(10, 6, K); }
-  else if (p.eyes === 'x') { F(8, 5, K); F(9, 6, K); F(8, 7, K); }
-  if (pal.blush) F(7, 8, pal.blush);
-  if (p.mouth === 'n') F(10, 9, K);
-  else if (p.mouth === 'o') { F(9, 9, K); F(10, 9, K); F(10, 8, K); }
-  else if (p.mouth === 'g') { F(9, 9, K); F(10, 9, '#ffffff'); F(11, 9, K); }
-  L = 5; arm(11, 14 + b, p.fh, false);
-  if (p.mic) { const mx = p.fh[0], my = p.fh[1] + 1; put(mx + 1, my + b - 1, '#30304a'); blk(mx + 1, my + b - 3, '#c8d0e0'); put(mx + 2, my + b - 3, '#ffffff'); }
-  // contorno interno: braço da frente, cabeça e perna da frente ganham contorno em cima do que estava atrás
-  const OL = { 2: [0, 1], 4: [0, 1, 2, 3], 5: [0, 1, 2, 3, 4] }, mark = [];
-  for (let i = 0; i < W * H; i++) { const ls = OL[lay[i]]; if (!ls) continue; const x = i % W, y = (i / W) | 0;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = Y * W + X; if (ls.includes(lay[j])) mark.push(j); } }
-  for (const j of mark) col[j] = HB_OUT;
-  return hbCanvas(col, W, H);
-}
-// grade -> canvas 2x com contorno de fora
-function hbCanvas(col, W, H) {
-  const [c, g] = mkCanvas(W, H); col.forEach((v, i) => { if (v) { g.fillStyle = v; g.fillRect(i % W, (i / W) | 0, 1, 1); } }); crisp(c, HB_OUT);
-  const [o, g2] = mkCanvas(W * 2, H * 2); g2.imageSmoothingEnabled = false; g2.drawImage(c, 0, 0, W * 2, H * 2); return o;
-}
-// cambalhota: a pose encolhida gira de 90 em 90 graus (pulo duplo)
-function hbSpin(img, k) { const [c, g] = mkCanvas(40, 50); g.translate(20, 27); g.rotate(k * Math.PI / 2); g.drawImage(img, -20, -30); return c; }
 function whiten(img) { const [c, g] = mkCanvas(img.width, img.height); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fffde8'; g.fillRect(0, 0, c.width, c.height); return c; }
-// ciclos: andar (8 quadros) e correr (12 quadros, passada maior e braço dobrado)
-function walkPose(i, n = 8) {
-  const ph = i / n * 6.283, s = Math.sin(ph), c = Math.cos(ph), up = v => v > .35 ? 1 : 0;
-  return hbPose({ ff: [9 + Math.round(2.6 * s), 20 - up(c)], bf: [8 - Math.round(2.6 * s), 20 - up(-c)], fh: [11 - Math.round(2 * s), 16], bh: [8 + Math.round(2 * s), 16], b: Math.abs(s) > .7 ? 1 : 0 });
-}
-function runPose(i, n = 12) {
-  const ph = i / n * 6.283, s = Math.sin(ph), c = Math.cos(ph), up = v => Math.round(Math.max(0, v) * 2);
-  return hbPose({ hx: 1, ff: [9 + Math.round(3.6 * s), 20 - up(c)], bf: [8 - Math.round(3.6 * s), 20 - up(-c)], fh: [12 - Math.round(3 * s), 15 - Math.round(Math.max(0, -s))], bh: [8 + Math.round(3 * s), 15 - Math.round(Math.max(0, s))], b: Math.abs(s) > .6 ? 1 : 0 });
-}
-// poses de canto (batalha de ritmo): parado, ←, ↓, ↑, →
-function singPoses() {
-  const m = { mic: true };
-  return {
-    idle0: hbPose({ ...m, fh: [12, 14] }), idle1: hbPose({ ...m, fh: [12, 14], b: 1 }),
-    L: hbPose({ ...m, mouth: 'o', hx: -1, fh: [12, 13], bh: [3, 13] }),
-    D: hbPose({ ...m, mouth: 'o', b: 2, fh: [12, 14], bh: [6, 16], ff: [12, 20], bf: [5, 20] }),
-    U: hbPose({ ...m, mouth: 'o', eyes: 'c', fh: [12, 13], bh: [6, 8] }),
-    R: hbPose({ ...m, mouth: 'o', hx: 1, fh: [16, 12], ff: [12, 20] }),
-  };
-}
-const hbFace = img => crop(img, 6, 2, 28, 28);
-// monta o conjunto de quadros de um personagem; what: 'all' (herói), 'sing' (cantor), 'walk' (só parado e andando)
-function buildKid(pal, look, what = 'all', H = 25) {
-  const mk = p => hbDraw(pal, look, p, H), o = {};
-  o.idleA = [mk(hbPose()), mk(hbPose({ fh: [11, 17], bh: [8, 17] })), mk(hbPose({ b: 1 })), mk(hbPose({ eyes: 'b' }))];
-  o.idle = o.idleA[0]; o.idle1 = o.idleA[2]; o.face = hbFace(o.idle);
-  o.walk = []; for (let i = 0; i < 8; i++) o.walk.push(mk(walkPose(i)));
-  if (what === 'walk') return o;
-  const sp = singPoses(); o.sing = {}; for (const k in sp) o.sing[k] = mk(sp[k]);
-  o.npc = [mk(hbPose({ mic: true, fh: [12, 15] })), mk(hbPose({ mic: true, fh: [12, 15], b: 1 }))]; // parado no mundo, segurando o microfone sem cantar
-  if (what === 'sing') return o;
-  o.run = []; for (let i = 0; i < 12; i++) o.run.push(mk(runPose(i)));
-  o.fall = mk(hbPose({ fh: [16, 11], bh: [2, 10], ff: [11, 19], bf: [7, 20], mouth: 'o' }));
-  o.atk = mk(hbPose({ hx: 1, fh: [16, 14], bh: [6, 15], ff: [12, 20], bf: [6, 20], mouth: 'g' }));
-  o.jatk = mk(hbPose({ hx: 1, fh: [16, 13], bh: [6, 14], ff: [12, 19], bf: [6, 19], mouth: 'g' }));
-  o.hurt = mk(hbPose({ hx: -1, fh: [16, 11], bh: [2, 10], ff: [11, 19], eyes: 'x', mouth: 'o' }));
-  o.jump = mk(hbPose({ fh: [16, 12], bh: [3, 13], ff: [12, 17], bf: [6, 20], mouth: 'g' }));
-  o.air = mk(hbPose({ fh: [15, 14], bh: [3, 12], ff: [12, 17], bf: [7, 18] }));
-  o.skid = mk(hbPose({ hx: -1, b: 1, fh: [14, 12], bh: [3, 11], ff: [14, 20], bf: [9, 20], mouth: 'o' }));
-  const tuck = mk(hbPose({ b: 3, fh: [13, 15], bh: [9, 15], ff: [12, 18], bf: [9, 18], eyes: 'c' })); o.flip = [0, 1, 2, 3].map(k => hbSpin(tuck, k));
-  // quadros da Supernova; o cabelo de fogo alterna em dois desenhos
-  const l2 = HAIR[look.hair + '2'] ? { ...look, hair: look.hair + '2' } : look, two = (p, q) => [hbDraw(pal, look, hbPose(p), H), hbDraw(pal, l2, hbPose({ ...p, ...q }), H)];
-  o.charge = two({ b: 2, fh: [14, 16], bh: [4, 16], ff: [13, 20], bf: [4, 20], eyes: 'c', mouth: 'g' }, { fh: [14, 15], bh: [4, 15] });
-  o.burst = two({ fh: [17, 7], bh: [1, 7], ff: [12, 20], bf: [5, 19], hy: -1, mouth: 'o' }, { fh: [17, 6], bh: [1, 6] });
-  o.hover = two({ fh: [13, 16], bh: [5, 16], ff: [10, 20], bf: [6, 19] }, { fh: [14, 15], bh: [4, 15] });
-  o.glide = two({ hx: 2, b: 1, fh: [15, 16], bh: [2, 14], ff: [1, 18], bf: [0, 15], mouth: 'g' }, { ff: [1, 17], bf: [0, 16], bh: [2, 15] });
-  o.dash = two({ hx: 2, b: 2, fh: [18, 13], bh: [15, 15], ff: [0, 17], bf: [0, 15], mouth: 'g' }, { ff: [0, 18], bf: [1, 14] });
-  o.up = two({ fh: [17, 5], bh: [4, 16], ff: [8, 20], bf: [5, 19], mouth: 'g' }, { bh: [4, 17] });
-  o.shoot = [mk(hbPose({ hx: 1, fh: [18, 13], bh: [4, 15], ff: [13, 19], bf: [5, 20], mouth: 'o' })), mk(hbPose({ hx: -1, fh: [16, 12], bh: [4, 14], ff: [12, 19], bf: [5, 20], mouth: 'g' }))];
-  o.back = mk(hbPose({ hx: -1, fh: [16, 13], bh: [2, 11], ff: [14, 19], bf: [11, 20], mouth: 'g' }));
-  o.lookUp = mk(hbPose({ hx: -1, hy: -1, fh: [12, 17], bh: [7, 17], eyes: 'u', mouth: 'n' })); // olhando pro céu
-  // pernas girando rápido demais pra ver: um borrão em forma de 8 com as cores do tênis
-  o.peel = [0, 1, 2, 3].map(k => { const im = mk(hbPose({ hx: 2, b: 1, fh: [5, 13], bh: [3, 15], ff: [9, 18], bf: [8, 18], mouth: 'g' })), g = im.getContext('2d'); g.clearRect(0, 40, 40, 10); const [c, q] = mkCanvas(20, 25); for (let x = 1; x < 19; x++) for (let y = 18; y < 24; y++) { const u = (x - 9.5) / 8.4, v = (y - 21) / 2.7, d = u * u + v * v; if (d > 1) continue; const s = Math.floor((Math.atan2(v, u) / 6.283 + 1) * 8 + k * .5 + Math.sqrt(d) * 2) % 4; q.fillStyle = d < .16 ? pal.skin : [pal.shoe, pal.shoeW || pal.shoe, drk(pal.shoe, .8), pal.skin][s]; q.fillRect(x, y, 1, 1); } crisp(c, HB_OUT); g.imageSmoothingEnabled = false; g.drawImage(c, 0, 0, 40, 50); return im; });
-  o.white = whiten(o.burst[0]);
-  o.win = mk(hbPose({ fh: [13, 7], eyes: 'c', mouth: 'g' }));
-  o.r1 = o.run[1]; o.r2 = o.run[4]; o.r3 = o.run[7];
-  return o;
-}
-// mamãe: mesma base, só com pernas mais compridas (grade 20x30, pé no y 58)
-function buildMom() {
-  const pal = { hair: '#b8401e', skin: '#ffc890', eye: '#20a060', top: '#18b090', shoe: '#7a2a9a', shoeW: '#7a2a9a', blush: '#ff9a9a' }, look = { hair: 'mom', dress: true, long: true };
-  const o = buildKid(pal, look, 'walk', 30); o.wave = hbDraw(pal, look, hbPose({ fh: [13, 7], mouth: 'g', eyes: 'c' }), 30); return o;
-}
 // alienígena DJ (corpo de gelatina, fone e microfone)
 function drawGloop(g, p) {
   const bob = p.bob || 0, c = '#70e040', b = SU(SE(15, 25 + bob, 9.5, 8.5), SE(15, 17 + bob * .5, 7, 7)); pf3(g, c, b, 2);
@@ -234,30 +94,16 @@ function drawGloop(g, p) {
   const fh = p.fh || [24, 24]; const arm = SC_(21, 26 + bob, fh[0], fh[1], 1.6); part(g, c, arm, 1, 0);
   const m = SE(fh[0] + 1.2, fh[1] - 3.5, 1.9, 1.9); pf(g, '#30304a', SC_(fh[0], fh[1], fh[0] + 1, fh[1] - 3, 1)); part(g, '#c8d0e0', m, 1, 0);
 }
-function buildGloop() {
-  const mk = p => art2(KID_W, KID_H, g => withK(KID_K, KID_OY, () => drawGloop(g, p)));
-  const o = { idleA: [mk({}), mk({ bob: .5 }), mk({ bob: 1 }), mk({ bob: .5, look: 1 })], sing: { idle0: mk({}), idle1: mk({ bob: 1 }), L: mk({ mouth: 'o', look: -1, fh: [22, 22] }), D: mk({ mouth: 'o', bob: 2, fh: [24, 27] }), U: mk({ mouth: 'o', bob: -2, fh: [25, 20] }), R: mk({ mouth: 'o', look: 1, fh: [26, 23] }) } };
-  o.idle = o.idleA[0]; o.idle1 = o.idleA[2]; o.npc = [o.idleA[0], o.idleA[2]]; o.face = kidFace(o.idle); return o;
+function gloop(k, i = 0, S_ = 1, w = 72, h = 78, foot = 72) { // k: idle, L, D, U, R, miss
+  const b = Math.abs(Math.sin(i / 6 * 3.1416)), p = { idle: { bob: b * 1.4 }, L: { mouth: 'o', look: -1.4, fh: [22, 21], sk: -2 }, D: { mouth: 'o', bob: 3, fh: [24, 28] }, U: { mouth: 'o', bob: -3, fh: [25, 17], sk: 0 }, R: { mouth: 'o', look: 1.4, fh: [28, 22], sk: 2 }, miss: { bob: 2, look: -1, x: 1, fh: [26, 30] } }[k], q = { ...p, bob: (p.bob || 0) * (k !== 'idle' && i === 2 ? .7 : 1) };
+  const a = [KS, KOX, KOY]; KS = 4 / 3 * S_; KOX = w / 2 / KS - 15; KOY = foot / KS - 34.5; const c = art2(w, h, g => drawGloop(g, q)); [KS, KOX, KOY] = a; return c;
 }
-// ---------- INIMIGOS (cores do mundo; sombreado colorido; 4 quadros cada) ----------
+function buildGloop() { const o = { id: 'gloop', npc: [], idleA: [] }; for (let i = 0; i < 8; i++) { const c = gloop('idle', i * 6 / 8); o.npc.push(c); o.idleA.push(c); } o.idle = o.npc[0]; o.face = crop(o.idle, 22, 24, 30, 30); return o; }
 function bands(g, cols, w, h, y0 = 0) { const bh = (h - y0) / cols.length; cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.round(y0 + i * bh), w, Math.ceil(bh) + 1); }); }
 
 // ---------- ELENCO ----------
 const SPR = {};
-const PAL_TEO = { hair: '#8a4a22', skin: '#ffc890', eye: '#2a6cff', top: '#ee3040', star: '#ffd83a', shorts: '#3058e0', shoe: '#ff3040', shoeW: '#ffffff', sole: '#9090b0', blush: '#ff9a9a', collar: '#ffffff' };
-const PAL_SUPER = { ...PAL_TEO, hair: '#ffd21e', eye: '#10c8a8' };
-const PAL_DARK = { ...PAL_TEO, hair: '#3a1a5a', skin: '#a8a0c8', eye: '#ff2040', top: '#2a2238', star: '#ff2040', shorts: '#1a1428', shoe: '#801830', collar: '#ff2040', blush: null };
-SPR.boy = buildKid(PAL_TEO, { hair: 'teo' });
-SPR.boySuper = buildKid(PAL_SUPER, { hair: 'super' });
-SPR.dark = buildKid(PAL_DARK, { hair: 'super' });
-SPR.momSet = buildMom(); SPR.mom = SPR.momSet.idle;
-SPR.lia = buildKid({ hair: '#f0b030', skin: '#ffd0a0', eye: '#2a6cff', top: '#ff4a98', shoe: '#ffffff', shoeW: '#ff4a98', blush: '#ff8aa8' }, { hair: 'lia', dress: true }, 'walk');
-SPR.sis = SPR.lia.idle;
-SPR.zeca = buildKid({ hair: '#2a1a10', skin: '#a8643a', eye: '#3a2010', top: '#20b060', shorts: '#4a4a60', shoe: '#ffffff', shoeW: '#30304a', sole: '#ffe040', cap: '#ff9020' }, { hair: 'zeca' }, 'sing');
-SPR.brasa = buildKid({ hair: '#ff4a10', skin: '#ffd0a8', eye: '#ff8020', top: '#30283a', star: '#ff6020', shorts: '#1a1424', shoe: '#40384a', shoeW: '#7a7088', sole: '#ff6020' }, { hair: 'brasa' }, 'sing');
-SPR.lumi = buildKid({ hair: '#40e8f0', skin: '#f0d8ff', eye: '#a040ff', top: '#9a40f0', shoe: '#40e8f0', shoeW: '#ffffff', blush: '#ff9ad8' }, { hair: 'lumi', dress: true }, 'sing');
 SPR.gloop = buildGloop();
-SPR.wrench = spr(['........kkkk', 'kkkkkkkkgGgk', 'kGGGGGGGgk..', 'kggggggggk..', 'kkkkkkkkgGgk', '........kkkk'], { k: '#140c1c', g: '#8a92a8', G: '#e4eaf4' });
 
 // ---------- ITENS ----------
 const PI = { k: '#140c1c', y: '#ffc820', Y: '#fff2a0', d: '#c07800' };
@@ -269,7 +115,7 @@ SPR.coin = [
 const GEAR = ['....kkkk....', '..k.kggk.k..', '.kgkkGGkkgk.', '..kGGggggk..', 'kkkGgkkkgkkk', 'kgGgk..kggdk', 'kgggk..kggdk', 'kkkgkkkkgkkk', '..kggggddk..', '.kgkkddkkdk.', '..k.kddk.k..', '....kkkk....'];
 SPR.part = spr(GEAR, { k: '#140c1c', g: '#9aa4b8', G: '#e8eef8', d: '#5a6278' });
 SPR.gold = spr(GEAR, { k: '#140c1c', g: '#ffc020', G: '#fff4a0', d: '#c07000' });
-SPR.frag = spr(['.....kk.....', '....kYYk....', '....kYyk....', 'kkkkkYykkkkk', 'kpYYYYyyyypk', '.kpYYyyyypk.', '..kpYyyypk..', '..kpyyyyyk..', '.kpyykkyypk.', '.kppk..kppk.', '.kkk....kkk.'], { k: '#140c1c', Y: '#ffffff', y: '#ffe040', p: '#ff50c0' });
+SPR.estrela = spr(['.....kk.....', '....kYYk....', '....kYyk....', 'kkkkkYykkkkk', 'kpYYYYyyyypk', '.kpYYyyyypk.', '..kpYyyypk..', '..kpyyyyyk..', '.kpyykkyypk.', '.kppk..kppk.', '.kkk....kkk.'], { k: '#140c1c', Y: '#ffffff', y: '#ffe040', p: '#ff50c0' });
 SPR.gem = spr(['...kk...', '..kCck..', '.kCwcck.', 'kCwcccck', 'kcccccdk', '.kccddk.', '..kcdk..', '...kk...'], { k: '#140c1c', c: '#40d8f0', C: '#a0f4ff', w: '#ffffff', d: '#1878b0' });
 SPR.check = spr(['.......kk', '......kgk', 'kk...kgk.', 'kgk.kgk..', '.kgkgk...', '..kgk....', '...k.....'], { k: '#140c1c', g: '#50ff70' });
 SPR.heart = spr(['.kk.kk.', 'kRrkrrk', 'kRrrrrk', 'krrrrrk', '.krrrk.', '..krk..', '...k...'], { k: '#140c1c', r: '#ff2850', R: '#ffa0b0' });

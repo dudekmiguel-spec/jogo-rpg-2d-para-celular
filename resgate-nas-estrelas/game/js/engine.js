@@ -151,7 +151,7 @@ function musicTick() {
 
 // ===== SAVE =====
 const SKEY = 'resgate_estrelas_v1';
-const DEF = { gems: 500, pets: {}, pet: null, parts: {}, ship: false, cleared: {}, frags: [0, 0, 0, 0, 0, 0], gold: [0, 0, 0], endings: {}, pity: 0, pulls: 0, intro: false, superSeen: false, rhy: {}, rhyOff: 0 };
+const DEF = { gems: 500, pets: {}, pet: null, parts: {}, ship: false, nave: 0, cleared: {}, frags: [0, 0, 0, 0, 0, 0], gold: [0, 0, 0], endings: {}, pity: 0, pulls: 0, intro: false, supNotaA: false, rhy: {}, rhyOff: 0 };
 let S;
 function loadSave() { S = JSON.parse(JSON.stringify(DEF)); try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY) || '{}')); } catch (e) { } if (S.coins) { S.gems += Math.ceil(S.coins / 5); } for (const k of ['coins', 'xp', 'lvl', 'wrench', 'armor', 'cannon']) delete S[k]; } // saves antigos: moedas guardadas viram gemas
 function save() { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) { } }

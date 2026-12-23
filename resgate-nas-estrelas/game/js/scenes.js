@@ -1,6 +1,6 @@
 'use strict';
 // ===== CENAS / MENUS / LOOP =====
-let scene = 'title', sceneT = 0, fade = 0, gt = 0, mapX = 0, mapSel = 0, mapDrag = null, GACHA = null, petSel = null, CUT = null, BUILD = null;
+let scene = 'title', sceneT = 0, fade = 0, gt = 0, mapX = 0, mapSel = 0, mapDrag = null, GACHA = null, petSel = null, CUT = null;
 function go(s) { scene = s; sceneT = 0; fade = 1; taps = []; if (s === 'map') { playMusic('map'); centerMap(); } }
 function centerMap() { mapX = clamp(NODES[mapSel].x - W / 2, 0, Math.max(0, 650 - W)); }
 
@@ -10,13 +10,18 @@ function spaceBg(t, c1 = '#05041a', c2 = '#1a0e40') {
   for (let i = 0; i < 80; i++) { if (hash(i + Math.floor(t * 3 + i * 7) * .13) < .08) continue; bx.fillStyle = i % 7 ? '#ffffff' : '#ffe080'; bx.fillRect(Math.floor(hash(i) * W), Math.floor(hash(i + 50) * H), 1, 1); }
 }
 function ground(g, col1, col2, y) { R(g, col1, 0, y, W, H - y); R(g, col2, 0, y, W, 2); }
-function drawGarage() {
-  R(bx, '#4a4a5a', 0, 0, W, H); for (let y = 0; y < 150; y += 12) R(bx, '#3e3e4e', 0, y, W, 1);
-  R(bx, '#6a4020', 0, 150, W, 74); R(bx, '#8a5a30', 0, 150, W, 2);
-  R(bx, '#7a5030', 30, 110, 90, 8); R(bx, '#5a3820', 36, 118, 6, 32); R(bx, '#5a3820', 108, 118, 6, 32);
-  for (let i = 0; i < 6; i++) R(bx, ['#c0c8d8', '#e02838', '#ffd030'][i % 3], 34 + i * 14, 40 + (i % 2) * 6, 4, 26);
-  R(bx, '#e8e0c0', W - 150, 30, 110, 70); R(bx, '#3060c0', W - 146, 34, 102, 62);
-  bx.strokeStyle = '#a0c8ff'; bx.strokeRect(W - 130, 50, 70, 26); 
+let GAR = null;
+function drawGarage() { // oficina: parede de tábuas, painel de ferramentas, projeto na lousa, luminária e piso de cimento
+  if (!GAR || GAR.width !== W) {
+    const [c, g] = mkCanvas(W, H); GAR = c; bands(g, ['#34305c', '#3e3a6c', '#48447c', '#524e8a'], W, 150); for (let x = 0; x < W; x += 22) { R(g, '#2a264c', x, 0, 1, 150); R(g, '#605c9c', x + 1, 0, 1, 150); for (let y = 8; y < 150; y += 40) R(g, '#2a264c', x + 4, y, 1, 1); }
+    R(g, OUT, 0, 0, W, 9); R(g, '#8a5a34', 0, 0, W, 7); R(g, '#b07a48', 0, 5, W, 1); const X = SAFE_L + 92; R(g, OUT, X, 52, 86, 50); R(g, '#a87444', X + 1, 53, 84, 48); R(g, '#c89058', X + 1, 53, 84, 1); for (let y = 57; y < 100; y += 6) for (let x = X + 5; x < X + 82; x += 6) R(g, '#80502c', x, y, 1, 1);
+    const t = new Tela(86, 50); [['fenda', 12, 10], ['martelo', 28, 12], ['chave', 46, 10], ['fenda', 62, 10], ['solda', 74, 12]].forEach(([k, x, y]) => { t.push(); t.mv(x, y); t.sc(1.7); drawTool(t, k); t.pop(); }); g.drawImage(t.img(), X, 54);
+    const Y = W - SAFE_R - 146; R(g, OUT, Y, 48, 118, 62); R(g, '#e8e0c8', Y + 1, 49, 116, 60); R(g, '#2456b0', Y + 4, 52, 110, 54); for (let x = 0; x < 110; x += 10) R(g, '#3a6cc8', Y + 4 + x, 52, 1, 54); for (let y = 0; y < 54; y += 9) R(g, '#3a6cc8', Y + 4, 52 + y, 110, 1); const nv = nave(3, { who: false }), [q, qg] = mkCanvas(NW, NH); qg.drawImage(nv, 0, 0); qg.globalCompositeOperation = 'source-in'; qg.fillStyle = '#b8d8ff'; qg.fillRect(0, 0, NW, NH); g.globalAlpha = .75; g.drawImage(q, Y + 8, 46, NW * .78, NH * .78); g.globalAlpha = 1;
+    const [p, pg] = mkCanvas(W, 74); bands(pg, ['#8a84a8', '#7a7498', '#6a6488', '#5a547a', '#4c466a'], W, 74); g.drawImage(p, 0, 150); R(g, OUT, 0, 149, W, 1); R(g, '#a8a2c8', 0, 150, W, 1); for (let x = -40; x < W + 40; x += 46) { g.strokeStyle = 'rgba(40,34,66,.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(W / 2 + (x - W / 2) * .8, 151); g.lineTo(W / 2 + (x - W / 2) * 1.6, H); g.stroke(); }
+    for (let k = 0; k < 3; k++) { ell(g, OUT, W - SAFE_R - 22, 164 - k * 11, 17, 7); ell(g, '#33304c', W - SAFE_R - 22, 164 - k * 11, 16, 6); ell(g, '#55507a', W - SAFE_R - 22, 162 - k * 11, 13, 4); ell(g, '#1c1830', W - SAFE_R - 22, 162 - k * 11, 7, 2); }
+    ell(g, 'rgba(20,14,40,.4)', W / 2 + 6, 172, 112, 7);
+  }
+  bx.drawImage(GAR, 0, 0); const lx = W / 2 + 6 + Math.sin(gt * 1.2) * 3; bx.fillStyle = 'rgba(255,236,160,.10)'; bx.beginPath(); bx.moveTo(lx - 10, 22); bx.lineTo(lx + 10, 22); bx.lineTo(lx + 130, 176); bx.lineTo(lx - 130, 176); bx.fill(); R(bx, OUT, lx, 6, 1, 10); ell(bx, OUT, lx, 20, 14, 6); ell(bx, '#30a070', lx, 19, 13, 5); ell(bx, '#fff6c0', lx, 23, 6, 3);
 }
 
 const SCENES = {
@@ -25,13 +30,13 @@ const SCENES = {
       spaceBg(gt); drawPlanet(bx, W - 80, 150, 60, '#3a80e0', '#1a40a0');
       drawPlanet(bx, 70, 50, 16, '#ff70c0', '#c03c8a', '#ffd0f0');
       bx.drawImage(SHIPS.disco[Math.floor(gt * 10) % 4](), Math.round((gt * 50) % (W + 40)) - 40, 60 + Math.round(Math.sin(gt * 2) * 8));
-      drawSpr(bx, SPR.boy.run[Math.floor(gt * 18) % 12], W / 2 - 20, 135); bx.drawImage(SHIPS.teo[0](), W / 2 + 26, 150 + Math.round(Math.sin(gt * 3) * 3));
+      drawGente(bx, SPR.boy.q('g5', gt * 28), W / 2, 184); drawNave(bx, W / 2 + 92, 128 + Math.sin(gt * 3) * 3, 1);
     },
     ui() {
       const y = 62 + Math.round(Math.sin(gt * 2) * 2);
       txt('RESGATE NAS', W / 2, y, 16, '#ffffff', 'center'); txt('ESTRELAS', W / 2, y + 26, 24, '#ffd040', 'center');
       if (Math.floor(gt * 2) % 2) txt('TOQUE PARA COMEÇAR', W / 2, 140, 8, '#ffffff', 'center');
-      txt('v4.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
+      txt('v5.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
       if (taps.length || pressedKey('Enter') || pressedKey('Space')) { taps = []; sfx('click'); if (!S.intro) { CUT = () => { S.intro = true; save(); go('map'); }; go('cut'); } else go('map'); }
     }
   },
@@ -52,7 +57,7 @@ const SCENES = {
         bx.drawImage(un ? im : dimmed(im), Math.round(x - im.width / 2), Math.round(y + 16 - im.height + (nd.type === 'ship' || nd.id === 'nave' ? Math.sin(gt * 2 + i) * 2 : 0)));
         if (cl) txt('✔', x + 16, y + 8, 8, '#70ff90', 'center', bx);
         if (!un) txt('?', x + 1, y + 1, 8, '#9090a0', 'center', bx);
-        if (i === mapSel) { const bob = Math.round(Math.sin(gt * 4) * 2), top = y + 14 - im.height; if (S.ship) bx.drawImage(SHIPS.teo[0](), x - 27, top - 28 + bob); else bx.drawImage(SPR.boy.idle, x - 20, top - 46 + bob); }
+        if (i === mapSel) { const bob = Math.round(Math.sin(gt * 4) * 2), top = y + 14 - im.height; if (S.ship) drawNave(bx, Math.max(x, 52), top - 10 + bob, .62); else drawGente(bx, quadro('teo', 'parado', gt * 9), x, top + 2 + bob * .5); }
       });
       bx.restore();
     },
@@ -80,23 +85,23 @@ const SCENES = {
   },
   garage: {
     bg(dt) {
-      drawGarage();
-      const cx = W / 2 - 60, cy = 82, im = SHIPS.teo[1](), sh = a => { bx.globalAlpha = a; bx.drawImage(im, cx, cy, 124, 70); bx.globalAlpha = 1; };
-      sh(S.ship ? 1 : .3); if (BUILD) { bx.save(); bx.beginPath(); bx.rect(cx, cy, 124 * clamp((BUILD.t - .8) / 2, 0, 1), 70); bx.clip(); sh(1); bx.restore(); } // a nave aparece conforme ele monta
-      const ham = BUILD && Math.floor(gt * 8) % 2; drawSpr(bx, BUILD ? (ham ? SPR.boy.atk : SPR.boy.idle) : S.ship ? (Math.floor(gt * 4) % 2 ? SPR.boy.win : SPR.boy.idle) : SPR.boy.idleA[Math.floor(gt * 3) % 3], BUILD ? cx - 34 : 49, 104); if (ham) bx.drawImage(SPR.wrench, cx - 2, 128, 18, 9);
-      if (BUILD) {
-        BUILD.t += dt;
-        for (let i = 0; i < 10; i++) { const p = clamp(BUILD.t * 1.5 - i * .15, 0, 1), sx = i % 2 ? W + 20 : -20, ex = cx + 14 + (i * 37) % 92, ey = cy + 14 + (i * 13) % 40; if (p < 1 && p > 0) bx.drawImage(SPR.part, Math.round(sx + (ex - sx) * p), Math.round(60 + (ey - 60) * p - Math.sin(p * 3.14) * 40)); }
-        if (BUILD.t > 1) for (let i = 0; i < 4; i++) R(bx, Math.random() < .5 ? '#ffe040' : '#fff', cx + rnd(0, 124), cy + rnd(0, 70), 3, 3);
-        if (BUILD.t > 1 && Math.floor(BUILD.t * 8) % 3 === 0) sfx('hit');
-        if (BUILD.t > 3) { BUILD = null; S.ship = true; S.cleared.garagem = true; save(); sfx('win'); }
-      }
+      drawGarage(); const lv = nivelNave();
+      if (OBRA) { drawObra(); if (updObra(dt) || (OBRA.t > .6 && taps.length)) { const n = OBRA.lv; OBRA = null; taps = []; S.ship = true; S.nave = n; S.cleared.garagem = true; save(); sfx('win'); } return; }
+      const y = 134 - lv * 5; if (S.ship) { bx.save(); bx.translate(W / 2 + 6, y + Math.sin(gt * 2) * 1.5); bx.drawImage(nave(lv, { S: OBRA_S, who: false, f: Math.floor(gt * 4) % 2 }), -NCX * OBRA_S, -NCY * OBRA_S); bx.restore(); }
+      else { bx.globalAlpha = .9; bx.drawImage(nave(0, { S: OBRA_S, p: 0, who: false }), Math.round(W / 2 + 6 - NCX * OBRA_S), Math.round(y - NCY * OBRA_S)); bx.globalAlpha = 1; const a = .22 + Math.sin(gt * 3) * .06; bx.globalAlpha = a; bx.drawImage(nave(0, { S: OBRA_S, who: false }), Math.round(W / 2 + 6 - NCX * OBRA_S), Math.round(y - NCY * OBRA_S)); bx.globalAlpha = 1; }
+      drawGente(bx, S.ship ? quadro('teo', 'parado', gt * 9) : quadro('teo', 'tedio', gt * 9), SAFE_L + 56, 170);
     },
     ui() {
-      const n = partsCount(), l = SAFE_L + 6;
-      for (let i = 0; i < PARTS_NEEDED; i++) { const x = W / 2 - 100 + i * 20, on = i < n || S.ship; panel(x, 176, 18, 18, on ? '#20406a' : '#14141c', on ? '#80e0ff' : '#404058', '#182040'); ctx.globalAlpha = on ? 1 : .25; drawSprUi(SPR.part, x + 3, 179, 1); ctx.globalAlpha = 1; }
-      if (!S.ship && !BUILD) { if (n >= PARTS_NEEDED) { if (btn(W / 2 - 60, 199, 120, 22, 'CONSTRUIR!', '#20a050')) { BUILD = { t: 0 }; sfx('power'); } } else { const M = mapArt(); [['rua', 0], ['ferro', 1]].forEach(([k, q]) => { const im = M[k]; drawSprUi(im, W - SAFE_R - 150 + q * 66, 4 + Math.sin(gt * 4 + q) * 2, .7); drawSprUi(SPR.part, W - SAFE_R - 128 + q * 66, 48, 1); }); } } // faltam peças: mostra onde procurar
-      if (!BUILD && btn(l, 26, 70, 18, '◀ MAPA', '#404860')) go('map');
+      const n = partsCount(), l = SAFE_L + 6, lv = nivelNave(); if (OBRA) return;
+      if (!S.ship) {
+        for (let i = 0; i < PARTS_NEEDED; i++) { const x = W / 2 - 100 + i * 20, on = i < n; panel(x, 176, 18, 18, on ? '#20406a' : '#14141c', on ? '#80e0ff' : '#404058', '#182040'); ctx.globalAlpha = on ? 1 : .25; drawSprUi(SPR.part, x + 3, 179, 1); ctx.globalAlpha = 1; }
+        if (n >= PARTS_NEEDED) { if (btn(W / 2 - 60, 199, 120, 22, 'CONSTRUIR!', '#20a050')) { OBRA = novaObra(0); sfx('power'); } } else { const M = mapArt(); [['rua', 0], ['ferro', 1]].forEach(([k, q]) => { drawSprUi(M[k], W - SAFE_R - 150 + q * 66, 4 + Math.sin(gt * 4 + q) * 2, .7); drawSprUi(SPR.part, W - SAFE_R - 128 + q * 66, 48, 1); }); } // faltam peças: mostra onde procurar
+      } else { // melhorias: cada nível é outra nave
+        const cw = 74, x0 = W / 2 - cw * 2; NAVES.forEach((N, i) => { const x = x0 + i * cw, on = i <= lv; panel(x + 2, 174, cw - 4, 46, on ? '#1c3464' : '#14141c', i === lv ? '#ffe040' : on ? '#80a0e0' : '#404058', '#182040'); const im = nave(i, { who: false }); drawSprUi(on || i === lv + 1 ? im : dimmed(im), x + 12, 175, .4); if (i <= lv) for (let k = 0; k < TIROS[i].length; k++) R(ctx, N.luz, x + 10 + k * 7, 211, 5, 3); else if (i > lv + 1) txt('?', x + cw / 2, 212, 8, '#707088', 'center'); });
+        if (lv < 3) { const N = NAVES[lv + 1], x = x0 + (lv + 1) * cw; if (btn(x + 5, 204, cw - 10, 15, '♦' + N.custo, '#20a050', 8, S.gems >= N.custo)) { S.gems -= N.custo; save(); OBRA = novaObra(lv + 1); sfx('power'); } }
+        txt(NAVES[lv].nome, W / 2 + 6, 30, 16, NAVES[lv].luz, 'center'); drawSprUi(SPR.gem, W - SAFE_R - 72, 26, 1); txt(S.gems + '', W - SAFE_R - 58, 32, 8, '#80f0ff');
+      }
+      if (btn(l, 26, 70, 18, '◀ MAPA', '#404860')) go('map');
     }
   },
   gacha: {
@@ -197,16 +202,17 @@ const SCENES = {
   play: { zoom: true, bg(dt) { if (!PAUSED && !RESULT) updatePlat(dt); else gt += dt; if (scene === 'play') drawPlat(); }, ui() { if (scene === 'play') platUi(); } },
   ship: { bg(dt) { if (!PAUSED && !RESULT) updateShip(dt); drawShip(); }, ui() { shipUi(); } },
   rhythm: { bg(dt) { rUpdate(dt); rDraw(); }, ui() { rUi(); } },
+  bonus: { bg(dt) { if (!PAUSED && BN) updBonus(dt); if (BN) drawBonus(); }, ui() { if (BN) bonusUi(); } },
   space: { bg(dt) { if (!PAUSED && SPC) updateSpace(dt); drawSpace(); }, ui() { spaceUi(); } },
   palco: {
     bg() { spaceBg(gt, '#1a0830', '#401060'); },
     ui() {
       const l = SAFE_L + 8, ids = Object.keys(SINGERS), cw = (W - SAFE_L - SAFE_R - 16) / ids.length;
-      txt('♪ PALCO: BATALHAS DE RITMO', W / 2, 16, 8, '#ffe040', 'center');
+      txt('♪ PALCO', W / 2 - 60, 16, 8, '#ffe040', 'center'); { const u = superUnlocked(); ctx.globalAlpha = u ? 1 : .8; drawSprUi(u ? SPR.boySuper.face : dimmed(SPR.boySuper.face), W / 2 + 4, 1, .9); ctx.globalAlpha = 1; ids.forEach((id, i) => txt(notaA(id) ? '★' : 'A', W / 2 + 42 + i * 14, 16, 8, notaA(id) ? '#ffe040' : '#606080', 'center')); }
       ids.forEach((id, i) => {
         const si = SINGERS[id], won = S.rhy && S.rhy[id], x = l + i * cw, known = won || !si.secret || REGULAR_SINGERS.every(k => S.rhy && S.rhy[k]);
         panel(x + 2, 30, cw - 4, 160, '#101848', won ? si.col : '#606080');
-        if (known) { const img = si.spr().idle; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = won ? 1 : .35; ctx.drawImage(img, x + cw / 2 - 30, 40, 60, 75); ctx.globalAlpha = 1; }
+        if (known) { const img = si.spr().idle; ctx.imageSmoothingEnabled = false; ctx.globalAlpha = won ? 1 : .35; drawGente(ctx, img, x + cw / 2, 112, 1.2); ctx.globalAlpha = 1; }
         else txt('?', x + cw / 2, 76, 24, '#606080', 'center');
         txt(known ? si.name : '???', x + cw / 2, 122, known && si.name.length * 8 > cw - 8 ? 5 : 8, known ? si.col : '#808090', 'center');
         txt(known ? SONGS[si.song].name : 'SEGREDO', x + cw / 2, 136, 5, '#c8d0ff', 'center');
@@ -270,10 +276,10 @@ function pull(n) {
 }
 
 window.onBack = function () {
-  if (scene === 'play' || scene === 'ship' || scene === 'space') { if (RESULT) return true; PAUSED = !PAUSED; return true; }
+  if (scene === 'play' || scene === 'ship' || scene === 'space' || scene === 'bonus') { if (RESULT) return true; PAUSED = !PAUSED; return true; }
   if (scene === 'rhythm') { if (RH && RH.st === 'play') rPause(!RH.paused); else if (RH && RH.st === 'intro') rLeave(); return true; }
   if (scene === 'title') return false;
-  if (scene === 'summon' || scene === 'ending' || scene === 'cut') return true;
+  if (OBRA) return true; if (scene === 'summon' || scene === 'ending' || scene === 'cut') return true;
   go(scene === 'map' ? 'title' : 'map'); return true;
 };
 
@@ -295,11 +301,13 @@ function frame(now) {
   ctx.setTransform(SC * DPR, 0, 0, SC * DPR, OX * DPR, OY * DPR);
   SCENES[scene].ui(dt);
   if (fade > 0) { ctx.fillStyle = `rgba(0,0,0,${fade})`; ctx.fillRect(0, 0, W, H); fade = Math.max(0, fade - dt * 4); }
+  trabalha(scene === 'play' ? 1.5 : 5); // adianta os quadros que vão ser usados logo mais
   if (scene === 'title' || scene === 'cut') playMusic(scene === 'cut' ? 'fim' : 'title');
   if (scene === 'ending') playMusic('fim');
   musicTick();
   taps = [];
   requestAnimationFrame(frame);
 }
+prepara('teo', 'parado', 'sai', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'paraAnda', 'paraCorre', 'vira', 'decola', 'sobe', 'topo', 'cai', 'pousa', 'joga', 'jogaAr', 'gj1', 'gj4', 'g7', 'g8', 'derrapa', 'olhaCima', 'baixaOlho', 'abaixa', 'levanta', 'gira', 'carrega', 'dor', 'viva', 'tedio', 'gj8');
 Promise.race([(window.FONT_READY || Promise.resolve()).catch(() => { }), new Promise(r => setTimeout(r, 1500))]).then(() => requestAnimationFrame(frame));
-window.__G = { get RH() { return RH; }, startRhythm, rPress, startSpace, get SP() { return SPC; }, get S() { return S; }, get P() { return P; }, get L() { return L; }, get SH() { return SH; }, get scene() { return scene; }, startPlat, startShip, buildRows, go, pull, enterNode };
+window.__G = { get RH() { return RH; }, startRhythm, rPress, startSpace, get SP() { return SPC; }, get S() { return S; }, get P() { return P; }, get L() { return L; }, get SH() { return SH; }, get scene() { return scene; }, startPlat, startShip, startBonus, get BN() { return BN; }, buildRows, go, pull, enterNode };
