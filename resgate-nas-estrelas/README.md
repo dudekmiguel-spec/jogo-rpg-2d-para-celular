@@ -2,19 +2,21 @@
 
 Jogo de plataforma 2D em pixel art 16-bit com cores vibrantes, inspirado no visual dos clássicos de plataforma (arte própria, nada copiado). Tem fases de nave, mapa de mundo, batalhas de ritmo, gacha de robôs ajudantes, fases da esmeralda, uma fase secreta no espaço e 4 finais. Funciona 100% offline.
 
-**Visual:** cada fase tem chão, plataformas, enfeites e fundo próprios: rua ao pôr do sol com toldos, ferro-velho com vigas de aço, planeta de doces, vulcões, cristais e a nave-mãe. O fundo tem três camadas com parallax. O mapa mostra uma miniatura de cada fase. Tudo é desenhado pelo próprio código, em `game/js/world.js`.
+**Visual:** cenário em traço fino, na mesma proporção dos personagens e com moradores em cada mundo: vizinhos e gatos na rua, operários no ferro-velho, biscoitos no planeta de doces, foguinhos no magma, toupeiras nos cristais e robôs faxineiros na nave-mãe. O fundo tem camadas com parallax e cada subterrâneo tem a sua parede. Tudo é desenhado pelo próprio código, em `game/js/cenario.js` e `game/js/world.js`.
 
-**Fases:** cada uma é montada com trechos de relevo diferentes em `game/js/levels.js`: morros, ladeirões, montanhas, cavernas com caminho por cima e por baixo, meias-luas, rampas de salto, torres, plataformas móveis, molas e loops. Árvores, casas e loops têm tamanho proporcional ao Téo.
+**Fases:** cada uma tem um formato próprio (`game/js/levels.js`) e sobe e desce de verdade: a rua tem esgoto e telhados; o ferro-velho entra numa fábrica com esteiras, prensas e tubos; os outros mundos têm torres, poços, colunas de vento, ilhas no céu e cavernas. Quase sempre há mais de um caminho até o fim: por cima, pelo meio ou por baixo.
+
+**Embarque:** quando a próxima parada é no espaço, a nave espera depois da placa de chegada e o Téo corre, pula na cabine e decola.
 
 **Loops:** só dá para completar com velocidade. Andando ou correndo normal, o Téo sobe um pouco, perde a força e volta. Pegue embalo com a arrancada, uma placa de impulso ou uma ladeira.
 
 **Sem níveis:** o Téo sempre tem 5 corações e cada golpe tira 1. Quem fica mais difícil são as fases. Cada 50 moedas da fase recuperam 1 coração (ou viram 10 gemas, se a vida estiver cheia).
 
-**Inimigos e chefes:** cada mundo tem 4 inimigos próprios (um anda, um tem espinho, um pula e um voa), desenhados em `game/js/foes.js`. Todo chefe tem mais de uma forma e se transforma na sua frente: racha, desmonta em pedaços e se remonta na forma nova.
+**Inimigos e chefes:** cada mundo tem 4 inimigos próprios (um anda, um tem espinho, um pula e um voa), desenhados em `game/js/foes.js`. Todo chefe tem mais de uma forma e se transforma na sua frente. A primeira forma tem um **escudo azul**: desvie dos ataques até o chefe cansar e bata enquanto ele está ofegante. A última ataca sem parar e tem um **campo rosa** que repele a chave de fenda: só dá para acertar pulando em cima. O chefe do ferro-velho joga blocos de sucata prensada, que empilham na arena e servem de degrau.
 
 **História sem painéis:** a abertura, a garagem, a escolha final e os finais são cenas animadas (`game/js/cine.js`).
 
-**Personagens:** todos os humanos são desenhados em `game/js/gente.js` na mesma resolução do cenário, com contorno de 1 pixel, sombra e brilho. Os quadros são calculados a partir de poses. O Téo tem 114 quadros só de passagem (começar a andar, andar → correr, frear, parar, virar, agachar, pousar...) e mais 108 de passada, que muda aos poucos com a velocidade.
+**Personagens:** todos os humanos são desenhados em `game/js/gente.js` na mesma resolução do cenário, com contorno de 1 pixel, sombra e brilho. Os quadros são calculados a partir de poses. O Téo tem mais de 260 quadros só de passagem (começar a andar, frear, parar, virar, agachar, pousar, se equilibrar na beirada, flutuar no vento, empurrar parede...) e mais 144 de passada, que muda aos poucos com a velocidade.
 
 **Nave:** desenhada por partes em `game/js/nave.js`, com o Téo visível na cabine. Tem 4 níveis, comprados com gemas na garagem: cada um muda a nave inteira (tamanho, asas, motores), dá mais tiros e mais vida. A montagem é uma cena: o Téo dá a volta na nave parafusando, martelando e soldando.
 
@@ -67,7 +69,8 @@ Chegue à batalha final com a Supernova liberada e não abra nenhuma cápsula: s
 
 ## Batalhas de ritmo
 Em algumas fases há um cantor **com microfone na mão** em cima de um palquinho. Ele fica parado e só canta na batalha. Chegue perto e toque **♪ VS ♪** (tecla E no PC).
-- O rival canta uma frase e depois é a sua vez: as setas vão caindo até os alvos e você toca quando elas chegam.
+- O rival canta uma frase e depois é a sua vez: as setas vão caindo até os alvos e você toca quando elas chegam. No fim da música os dois cantam juntos.
+- A dificuldade sobe a cada música: de 85 notas (Praça do Beat) até 204 (Colapso).
 - Celular: cada quarto da tela é uma seta (← ↓ ↑ →). PC: setas ou D F J K.
 - As setas do rival caem na esquerda e as suas na direita. Nas notas com rabicho, segure para ganhar mais pontos e vida.
 - Errar enche a barra do rival. Se ela chegar ao fim, você perde.
@@ -75,7 +78,7 @@ Em algumas fases há um cantor **com microfone na mão** em cima de um palquinho
 - Cantores: MC Zeca (Rua), DJ Gloop (Jujuba), Brasa (Magma) e Lumi (Cristal).
 - **Segredo:** vença os 4 e um desafiante misterioso aparece na Nave-Mãe e no Palco: o **Téo Sombrio**, com a música **COLAPSO** (bem rápida). Vencer dá o robô exclusivo **Eco**. Com nota A ou S em todos, sai a **Forma Supernova**.
 - No mapa, o botão **♪ PALCO** mostra suas notas e deixa cantar de novo.
-- Cada música tem instrumentos próprios: Praça do Beat (grave 808, palmas e voz de formantes), Docinho Espacial (baixo slap, sinos e voz 8-bit), Rock de Lava (guitarras distorcidas e prato), Prisma (sinos de vidro, pad e tique-taques) e Colapso (baixo ácido, falhas digitais e voz grave). A voz do Téo é sempre a mesma, para você reconhecer quem canta. As trilhas das fases também ganharam timbres próprios.
+- Cada música tem partitura, bateria e instrumentos próprios: Praça do Beat (batida de funk e grave 808), Docinho Espacial (baixo slap, sinos e 8-bit), Rock de Lava (guitarras distorcidas), Prisma (baixo ácido e arpejo de sinos) e Colapso (ruídos digitais e guitarra). Os cantores têm vozes sintetizadas, uma para cada um; a do Téo canta uma sílaba diferente em cada seta.
 - Se as setas parecerem fora do tempo (comum em alguns Android), ajuste o atraso (**- 0ms +**) na tela antes da música.
 
 ## Finais

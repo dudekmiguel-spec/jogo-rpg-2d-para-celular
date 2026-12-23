@@ -3,30 +3,31 @@
 function spr(rows, pal) {
   const h = rows.length, w = Math.max(...rows.map(r => r.length));
   const [c, g] = mkCanvas(w, h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < rows[y].length; x++) {
-    const ch = rows[y][x]; if (ch === '.' || ch === ' ') continue;
-    g.fillStyle = pal[ch] || '#ff00ff'; g.fillRect(x, y, 1, 1);
+  const at = (x, y) => (rows[y] || '')[x] || '.'; // cada ponto vira 2x2 com os cantos arredondados
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const e = at(x, y), b = at(x, y - 1), d = at(x - 1, y), f = at(x + 1, y), n = at(x, y + 1), q = b !== n && d !== f;
+    [q && d === b ? d : e, q && b === f ? f : e, q && d === n ? d : e, q && n === f ? f : e].forEach((ch, i) => { if (ch !== '.' && ch !== ' ') { g.fillStyle = pal[ch] || '#ff00ff'; g.fillRect(x + (i & 1) / 2, y + (i >> 1) / 2, .5, .5); } });
   }
   return c;
 }
 // deixa pixels 100% opacos/transparentes e põe contorno escuro (visual 16-bit)
 function crisp(c, ol = '#140c1c') {
-  const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), p = d.data, w = c.width, h = c.height;
+  const w = c.width * HD, h = c.height * HD, g = c.getContext('2d'), d = g.getImageData(0, 0, w, h), p = d.data;
   for (let i = 3; i < p.length; i += 4) p[i] = p[i] > 110 ? 255 : 0;
   if (ol) {
-    const n = parseInt(ol.slice(1), 16), add = [];
+    const add = []; // traço de meio pixel, no tom escuro da cor vizinha
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       if (p[(y * w + x) * 4 + 3]) continue;
       const nb = (xx, yy) => xx >= 0 && yy >= 0 && xx < w && yy < h && p[(yy * w + xx) * 4 + 3] === 255;
-      if (nb(x - 1, y) || nb(x + 1, y) || nb(x, y - 1) || nb(x, y + 1)) add.push(y * w + x);
+      const n = nb(x - 1, y) ? -1 : nb(x + 1, y) ? 1 : nb(x, y + 1) ? w : nb(x, y - 1) ? -w : 0; if (n) add.push([(y * w + x) * 4, (y * w + x + n) * 4]);
     }
-    for (const i of add) { p[i * 4] = n >> 16; p[i * 4 + 1] = n >> 8 & 255; p[i * 4 + 2] = n & 255; p[i * 4 + 3] = 254; }
+    for (const [i, j] of add) { p[i] = p[j] * .24 + 14; p[i + 1] = p[j + 1] * .18 + 8; p[i + 2] = p[j + 2] * .24 + 26; p[i + 3] = 254; }
   }
   g.putImageData(d, 0, 0); return c;
 }
 function art(w, h, draw, ol) { const [c, g] = mkCanvas(w + 2, h + 2); g.translate(1, 1); draw(g); return crisp(c, ol); }
 function drawSpr(g, c, x, y, flip = false) {
-  x = Math.round(x); y = Math.round(y);
+  x = rd(x); y = rd(y);
   if (!flip) g.drawImage(c, x, y);
   else { g.save(); g.translate(x + c.width, y); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); }
 }
@@ -56,25 +57,25 @@ const SU = (...s) => ({ bb: [Math.min(...s.map(q => q.bb[0])), Math.min(...s.map
 const SI = (a, b) => ({ bb: a.bb, f: (x, y) => a.f(x, y) && b.f(x, y) });
 const SD = (a, b) => ({ bb: a.bb, f: (x, y) => a.f(x, y) && !b.f(x, y) });
 const SM = (a, dx, dy) => (dx *= KS, dy *= KS, { bb: [a.bb[0] + dx, a.bb[1] + dy, a.bb[2] + dx, a.bb[3] + dy], f: (x, y) => a.f(x - dx, y - dy) });
-function pf(g, col, s) { g.fillStyle = col; const [x0, y0, x1, y1] = s.bb.map(Math.floor); for (let y = Math.max(-1, y0); y <= y1; y++) for (let x = Math.max(-1, x0); x <= x1; x++) if (s.f(x + .5, y + .5)) g.fillRect(x, y, 1, 1); }
+function pf(g, col, s) { g.fillStyle = col; const [x0, y0, x1, y1] = s.bb.map(v => Math.floor(v * HD)), k = 1 / HD; for (let y = Math.max(-HD, y0); y <= y1 + 1; y++) { let a = null; for (let x = Math.max(-HD, x0); x <= x1 + 2; x++) { const i = x <= x1 + 1 && s.f((x + .5) * k, (y + .5) * k); if (i) a ??= x; else if (a !== null) { g.fillRect(a * k, y * k, (x - a) * k, k); a = null; } } } }
 // cor base + brilho (cima-esquerda) + sombra (baixo-direita)
 function pf3(g, col, s, sh = 1.6, hl = 1) { pf(g, col, s); pf(g, drk(col), SD(s, SM(s, -sh, -sh))); if (hl) pf(g, lit(col), SD(s, SM(s, hl, hl))); }
 // contorno interno: separa uma parte da outra (braço na frente do corpo etc.)
 function pline(g, s, col = OUT) {
-  const w = g.canvas.width, h = g.canvas.height, d = g.getImageData(0, 0, w, h).data, ring = SD(SU(SM(s, 1, 0), SM(s, -1, 0), SM(s, 0, 1), SM(s, 0, -1)), s);
-  pf(g, col, { bb: ring.bb, f: (x, y) => { const xi = Math.floor(x), yi = Math.floor(y); return xi >= 0 && yi >= 0 && xi < w && yi < h && d[(yi * w + xi) * 4 + 3] > 0 && ring.f(x, y); } });
+  const w = g.canvas.width * HD, h = g.canvas.height * HD, d = g.getImageData(0, 0, w, h).data, q = 1 / HD, ring = SD(SU(SM(s, q, 0), SM(s, -q, 0), SM(s, 0, q), SM(s, 0, -q)), s);
+  pf(g, col, { bb: ring.bb, f: (x, y) => { const xi = Math.floor(x * HD), yi = Math.floor(y * HD); return xi >= 0 && yi >= 0 && xi < w && yi < h && d[(yi * w + xi) * 4 + 3] > 0 && ring.f(x, y); } });
 }
-function art2(w, h, draw, ol = OUT) { const [c, g] = mkCanvas(w, h); draw(g); return crisp(c, ol); }
+function art2(w, h, draw, ol = OUT) { const c = dim(document.createElement('canvas'), w, h), g = c.getContext('2d', { willReadFrequently: true }); g.scale(HD, HD); draw(g); crisp(c, ol); const [o, q] = mkCanvas(w, h); q.drawImage(c, 0, 0); return o; }
 const OUT = '#1a0f2e';
 function crop(c, x, y, w, h) { const [o, g] = mkCanvas(w, h); g.drawImage(c, -x, -y); return o; }
 
 // contorno interno num tom escuro da própria peça: só onde a peça encosta em outra já desenhada (gelatina, inimigos)
 function rim(g, s, col) {
-  const w = g.canvas.width, h = g.canvas.height, d = g.getImageData(0, 0, w, h).data, op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
-  const [x0, y0, x1, y1] = s.bb.map(Math.floor); g.fillStyle = col;
+  const w = g.canvas.width * HD, h = g.canvas.height * HD, d = g.getImageData(0, 0, w, h).data, k = 1 / HD, op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[(y * w + x) * 4 + 3] > 0;
+  const [x0, y0, x1, y1] = s.bb.map(v => Math.floor(v * HD)), f = (x, y) => s.f((x + .5) * k, (y + .5) * k); g.fillStyle = col;
   for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) {
-    if (!s.f(x + .5, y + .5)) continue;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!s.f(x + dx + .5, y + dy + .5) && op(x + dx, y + dy)) { g.fillRect(x, y, 1, 1); break; }
+    if (!f(x, y)) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!f(x + dx, y + dy) && op(x + dx, y + dy)) { g.fillRect(x * k, y * k, k, k); break; }
   }
 }
 function part(g, col, s, sh = 1.4, hl = 1, dk = drk) { pf(g, col, s); pf(g, dk(col), SD(s, SM(s, -sh, -sh))); if (hl) pf(g, lit(col), SD(s, SM(s, hl, hl))); rim(g, s, dk(col, 2.2)); }

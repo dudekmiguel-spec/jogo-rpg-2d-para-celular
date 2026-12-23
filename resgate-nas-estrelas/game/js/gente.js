@@ -6,7 +6,7 @@ const D2R = Math.PI / 180, hexN = c => parseInt(c.slice(1), 16);
 const shadeM = new Map(), tone3 = c => { let t = shadeM.get(c); if (!t) shadeM.set(c, t = [hexN(c), hexN(drk(c, .95)), hexN(lit(c, .95)), hexN(drk(c, 2.1))]); return t; };
 const skinM = new Map(), toneSkin = c => { let t = skinM.get(c); if (!t) skinM.set(c, t = [hexN(c), hexN(skd(c, 1.25)), hexN(lit(c, .55)), hexN(skd(c, 3.6))]); return t; };
 // ---- tela de pixels com transformações (giro da cabeça, do tronco, dos braços...) ----
-function Tela(w, h) { this.w = w; this.h = h; this.p = new Int32Array(w * h).fill(-1); this.m = [1, 0, 0, 1, 0, 0]; this.st = []; }
+function Tela(w, h, k = HD) { this.k = k; this.w = Math.round(w * k); this.h = Math.round(h * k); this.p = new Int32Array(this.w * this.h).fill(-1); this.m = [k, 0, 0, k, 0, 0]; this.st = []; }
 Tela.prototype = {
   push() { this.st.push(this.m); }, pop() { this.m = this.st.pop(); },
   mul(a, b, c, d, e, f) { const m = this.m; this.m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; },
@@ -22,7 +22,7 @@ Tela.prototype = {
       const q = s.pts, n = q.length, X = new Float64Array(n), Y = new Float64Array(n); for (let i = 0; i < n; i++) { X[i] = a * q[i][0] + c * q[i][1] + e; Y[i] = b * q[i][0] + d * q[i][1] + f; }
       for (let y = y0; y <= y1; y++) { const cy = y + .5, cr = []; for (let i = 0, j = n - 1; i < n; j = i++) if ((Y[i] > cy) !== (Y[j] > cy)) cr.push(X[i] + (cy - Y[i]) * (X[j] - X[i]) / (Y[j] - Y[i])); cr.sort((u, v) => u - v); for (let k_ = 0; k_ + 1 < cr.length; k_ += 2) { const A = Math.max(x0, Math.ceil(cr[k_] - .5)), B = Math.min(x1, Math.ceil(cr[k_ + 1] - .5) - 1), o_ = (y - y0 + 1) * bw - x0 + 1; for (let x = A; x <= B; x++) In[o_ + x] = 1; } }
     } else for (let y = y0; y <= y1; y++) { const py = y + .5 - f, o_ = (y - y0 + 1) * bw - x0 + 1; let u = ia * (x0 + .5 - e) + ic * py, v = ib * (x0 + .5 - e) + id * py; for (let x = x0; x <= x1; x++, u += ia, v += ib) if (s.t(u, v)) In[o_ + x] = 1; }
-    const sh = o.sh === undefined ? Math.max(1, Math.round(1.25 * k)) : Math.round(o.sh * k), hl = o.hl === undefined ? Math.max(1, Math.round(.8 * k)) : Math.round(o.hl * k), I = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && In[(y - y0 + 1) * bw + x - x0 + 1];
+    const sh = o.sh === undefined ? Math.max(1, Math.round(1.25 * k)) : Math.round(o.sh * k), hl = o.hl === undefined ? Math.max(1, Math.round(.6 * k)) : Math.round(o.hl * k), I = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1 && In[(y - y0 + 1) * bw + x - x0 + 1];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = (y - y0 + 1) * bw + x - x0 + 1; if (!In[i]) continue;
       let v = t[0]; if (hl && !I(x - hl, y - hl)) v = t[2]; if (sh && (!I(x + sh, y + sh) || !I(x, y + sh))) v = t[1];
       if (!o.nl && ((!In[i + 1] && P[y * W + x + 1] >= 0 && x < W - 1) || (!In[i - 1] && x > 0 && P[y * W + x - 1] >= 0) || (!In[i - bw] && y > 0 && P[(y - 1) * W + x] >= 0) || (!In[i + bw] && y < this.h - 1 && P[(y + 1) * W + x] >= 0))) v = t[3];
@@ -30,7 +30,7 @@ Tela.prototype = {
   },
   // contorno de fora: tom bem escuro da cor vizinha (não preto puro), igual ao traço do cenário
   img(ol = 1) {
-    const { w, h, p } = this, [c, g] = mkCanvas(w, h), d = g.createImageData(w, h), q = d.data, set = (i, v) => { q[i * 4] = v >> 16 & 255; q[i * 4 + 1] = v >> 8 & 255; q[i * 4 + 2] = v & 255; q[i * 4 + 3] = 255; };
+    const { w, h, p } = this, [c, g] = mkCanvas(w / this.k, h / this.k), d = g.createImageData(w, h), q = d.data, set = (i, v) => { q[i * 4] = v >> 16 & 255; q[i * 4 + 1] = v >> 8 & 255; q[i * 4 + 2] = v & 255; q[i * 4 + 3] = 255; };
     for (let i = 0; i < p.length; i++) { if (p[i] >= 0) { set(i, p[i]); continue; } if (!ol) continue; const x = i % w, y = (i / w) | 0; let n = -1; if (x && p[i - 1] >= 0) n = p[i - 1]; else if (x < w - 1 && p[i + 1] >= 0) n = p[i + 1]; else if (y < h - 1 && p[i + w] >= 0) n = p[i + w]; else if (y && p[i - w] >= 0) n = p[i - w]; if (n >= 0) set(i, ((n >> 16 & 255) * .22 + 18) << 16 | ((n >> 8 & 255) * .16 + 8) << 8 | ((n & 255) * .22 + 30)); }
     g.putImageData(d, 0, 0); return c;
   }
@@ -49,7 +49,7 @@ const lock = (bx_, by, tx, ty, w, cv = 0, wx = 0, wy = 0) => { tx += wx; ty += w
 
 // ---- poses: ângulos em graus a partir de "pendurado pra baixo"; positivo = pra frente ----
 // af/ab braço perto/longe [ombro, cotovelo], lf/lb perna perto/longe [coxa, joelho, pé], lean tronco, hd cabeça, y sobe/desce, w vento no cabelo
-const POSE0 = { af: [-6, 14], ab: [10, 14], lf: [-3, 2, 0], lb: [5, 3, 0], lean: 0, hd: 0, x: 0, y: 0, w: 0, sq: 0, tw: 0, eye: 'n', mouth: 'n', hand: 0, handb: 0, air: 0, mic: 0, tool: null, look: 0 };
+const POSE0 = { est: 1, af: [-6, 14], ab: [10, 14], lf: [-3, 2, 0], lb: [5, 3, 0], lean: 0, hd: 0, x: 0, y: 0, w: 0, sq: 0, tw: 0, eye: 'n', mouth: 'n', hand: 0, handb: 0, air: 0, mic: 0, tool: null, look: 0 };
 const pose = (...o) => Object.assign({}, POSE0, ...o);
 const mixN = (a, b, k) => a + (b - a) * k;
 function mixP(a, b, k) { const o = {}; for (const q in a) { const x = a[q], y = b[q]; o[q] = Array.isArray(x) ? x.map((v, i) => mixN(v, y[i], k)) : typeof x === 'number' && typeof y === 'number' ? mixN(x, y, k) : k < .5 ? x : y; } return o; }
@@ -74,6 +74,10 @@ const CAB = {
     top: (t, c, w) => { t.f(gB([[-7.9, 2], [-8.3, -4], [-4.5, -9.2], [1.5, -10], [6.8, -7.8], [8.2, -2.4], [7.2, 0], [4, -2.6], [-.6, -2.4], [-2, 0], [-2.6, 6], [-4.6, 9], [-6.6, 6]]), c); t.f(lock(-1, -7, -7.5, -15, 2.4, 1.4), c); t.f(lock(3, -8, 6.5, -14.5, 2, -1), c); t.f(lock(.6, -6.6, 1.4, 1, 2.3, -.8), c); t.f(lock(4, -7, 6, -.6, 2, -.6), c); const y = tone3('#ffe860'); t.f(gP([[-4, -8.4], [-3, -6.2], [-.8, -6], [-2.6, -4.4], [-2, -2.2], [-4, -3.4], [-6, -2.2], [-5.4, -4.4], [-7.2, -6], [-5, -6.2]]), y); } },
 };
 
+// moradores: corte curto, coque e capacete de obra
+CAB.curto = { back: (t, c) => t.f(gB([[-7.4, -4], [-8, 1], [-6.6, 5], [-3, 4], [-2, -5]]), c), top: (t, c, w) => { t.f(gB([[-7.8, 1.5], [-8.2, -4], [-4.5, -9], [1.5, -10], [6.8, -8], [7.8, -3.4], [4, -5], [0, -4.4], [-3, -2.2], [-3.4, 1.6], [-5.6, 3.6]]), c); t.f(lock(-1, -7.4, 5.6, -11.4, 2.2, -1, w * -.4, 0), c); } };
+CAB.coque = { back: (t, c) => { t.f(gE(-7.6, -7.6, 3.8, 3.6), c); t.f(gB([[-7.4, -4], [-8, 2], [-6, 6.4], [-2.6, 5], [-2, -5]]), c); }, top: (t, c) => { t.f(gB([[-7.9, 1], [-8.2, -4], [-4.5, -9], [1.5, -9.8], [6.8, -7.6], [8, -2], [5.6, -4.6], [1.6, -5], [-2, -1.4], [-3, 3], [-5.4, 4.4]]), c); t.f(gE(-5.8, -6, 1, 1), tone3('#ff6a90')); } };
+CAB.obra = { back: CAB.curto.back, top: (t, c) => { t.f(gB([[-7.8, -2], [-7.6, 2], [-5.6, 4.4], [-3.6, 2.6], [-2.6, -2.6]]), c); const y = tone3('#ffd030'); t.f(gB([[-8.8, -2.6], [-8.4, -7.4], [-3.6, -11.8], [2.8, -11.6], [7.2, -8], [7.8, -3.6], [0, -3.8]]), y); t.f(gC(-8.4, -3, .9, 11, -3.6, .9), y); t.f(gC(-1.4, -11.4, 1, 1, -4.6, .8), tone3('#fff0a0'), { nl: 1 }); } };
 // ---- quem é quem ----
 const TEO_ = { cab: 'teo', hair: '#8a4a22', skin: '#ffc890', eye: '#2a6cff', top: '#ee3040', top2: '#fff4e4', star: '#ffd83a', sleeve: .62, bot: 'shorts', legs: '#3458c8', shoe: '#e8303c', sole: '#f4f4ff', sock: '#ffffff', glove: '#4a3a34', belt: '#6a3c20' };
 const GENTE = {
@@ -84,6 +88,12 @@ const GENTE = {
   zeca: { cab: 'zeca', hair: '#2a1a14', skin: '#a8663c', eye: '#5a3010', brow: '#1a0e08', top: '#1fae5c', top2: '#ffe040', sleeve: 1, bot: 'pants', legs: '#3c4468', shoe: '#ffffff', sole: '#ff8c1e', chain: '#ffd23a', big: 1 },
   brasa: { cab: 'brasa', hair: '#ff4a14', skin: '#ffd0a8', eye: '#ff7a10', brow: '#a02008', top: '#2e2634', top2: '#ff6a20', sleeve: 1, bot: 'pants', legs: '#3a2030', shoe: '#1e1824', sole: '#c83018', spikes: 1, glove: '#ff6a20', jacket: 1 },
   lumi: { cab: 'lumi', hair: '#3fe0f0', skin: '#f4dcff', eye: '#9a3cf4', brow: '#1a90b0', top: '#8a3cf0', top2: '#8ff8ff', sleeve: .5, bot: 'dress', len: 5.5, hem: '#8ff8ff', legs: '#5a28b0', shoe: '#3fe0f0', sole: '#ffffff', glove: '#8ff8ff', girl: 1, lips: '#ff60b0', tights: 1 },
+  // moradores
+  vizinha: { cab: 'coque', hair: '#8a5a9a', skin: '#e8b088', eye: '#5a3a20', brow: '#5a3a68', top: '#f0a040', top2: '#fff4e0', sleeve: .6, bot: 'dress', len: 10, hem: '#fff4e0', shoe: '#a04050', sole: '#6a2030', k: 1.06, girl: 1, lips: '#d05060', belt: '#d05060', slim: 1 },
+  moco: { cab: 'curto', hair: '#3a2a20', skin: '#b87a50', eye: '#4a2a10', brow: '#241810', top: '#4a90c8', top2: '#ffffff', sleeve: .5, bot: 'pants', legs: '#5a5a70', shoe: '#e8e8f0', sole: '#8a8a9a', k: 1.1 },
+  garoto: { cab: 'curto', hair: '#e0a040', skin: '#ffd8b0', eye: '#2a8a50', brow: '#a06a20', top: '#60b850', top2: '#ffffff', sleeve: .5, bot: 'shorts', legs: '#a06a40', shoe: '#3a60c0', sole: '#ffffff', sock: '#ffffff', k: .86 },
+  obreiro: { cab: 'obra', hair: '#4a3020', skin: '#d09468', eye: '#3a2a20', brow: '#33201a', top: '#ff8030', top2: '#e8ff60', sleeve: .6, bot: 'pants', legs: '#3a4a70', shoe: '#6a4a30', sole: '#3a2a20', glove: '#e8c060', k: 1.1, big: 1 },
+  obreira: { cab: 'obra', hair: '#a03c28', skin: '#f0c09a', eye: '#2a7a60', brow: '#6a2414', top: '#ff8030', top2: '#e8ff60', sleeve: .6, bot: 'pants', legs: '#5a4a78', shoe: '#6a4a30', sole: '#3a2a20', glove: '#e8c060', k: 1.02, girl: 1 },
 };
 const SNEAK = gB([[-2.7, 1.2], [-2.8, -1.4], [-1.2, -2.7], [1.2, -2.4], [3.2, -.9], [5.4, 0], [5.6, 1.4]]), SOLA = gB([[-3, .9], [5.7, .9], [5.8, 2.1], [-2.8, 2.2]]);
 const LEG = [7.6, 7.4], ARM = [5.9, 5.6];
@@ -103,7 +113,7 @@ function desenhaGente(t, id, p, S = 1, fr = 0) { // t já posicionado no pé e n
     t.mv(0, LEG[1]); t.rot(l[1] - l[0] + l[2]); t.f(SNEAK, sd, { sh: .8 }); t.f(SOLA, tone3(back ? drk(L.sole, .5) : L.sole), { sh: 0, hl: 0 }); if (!L.girl) t.f(gC(.8, -1.6, .5, 2.4, .2, .5), tone3(back ? drk(L.sole, .5) : L.sole), { nl: 1, sh: 0, hl: 0 }); t.pop();
   };
   const braco = (a, sx, sy, back, hand) => {
-    const s = back ? skb : sk, c = back ? topb : top, gl = L.glove ? tone3(back ? drk(L.glove, .5) : L.glove) : s; t.push(); t.mv(sx, sy); t.rot(a[0]);
+    const s = back ? skb : sk, c = back ? topb : top, gl = L.glove ? tone3(back ? drk(L.glove, .5) : L.glove) : s; t.push(); t.mv(sx, sy); t.rot(a[0]); if (!back) t.sc(1, p.est);
     const lg = L.big ? 2.7 : 2.3, sl = L.sleeve; if (sl < 1) t.f(gC(0, 0, 1.6, 0, ARM[0], 1.5), s); t.push(); t.mv(0, ARM[0]); t.rot(a[1]); t.f(gC(0, 0, 1.55, 0, ARM[1], 1.35), s, { nl: sl < 1 }); if (sl >= 1) { t.f(gC(0, 0, lg * .9, 0, ARM[1] - 1.2, lg * .95), c, { nl: 1 }); t.f(gC(-1, ARM[1] - .8, 1, 1, ARM[1] - .8, 1), tone3(back ? drk(L.top2, .6) : L.top2)); }
     if (L.glove) t.f(gC(0, ARM[1] - .5, 1.6, 0, ARM[1] + .6, 1.7), gl); t.mv(0, ARM[1] + 1.2);
     if (p.tool && !back) { t.push(); t.rot(p.toolA || 0); t.mv(0, 1); drawTool(t, p.tool); t.pop(); } if (p.mic && !back) { t.push(); t.rot(p.micA === undefined ? 90 : p.micA); t.f(gC(0, -3.4, .8, 0, 4.4, 1), tone3('#2c2c44'), { sh: .5 }); t.f(gE(0, 6, 2, 2.2), tone3('#8890ac'), { sh: .8 }); t.f(gR(-2, 4, 4, .9), tone3('#ffd040'), { nl: 1, sh: 0, hl: 0 }); t.pop(); }
@@ -205,24 +215,32 @@ const AN = {
   parado: [16, i => comP(P_.idle, { sq: .012 + onda(i, 16) * .014, af: [-10 + onda(i, 16) * 3, 24], ab: [16 - onda(i, 16) * 3, 26], hd: onda(i, 16) * 1.2, eye: i === 12 || i === 13 ? 'b' : 'n' })],
   tedio: [28, i => lazyA('tedio', () => { const m = comP(P_.idle, { af: [44, 84], tool: 'fenda', toolA: 180, look: .6 }); return [...tween([P_.idle, comP(P_.idle, { af: [-30, 40], tool: 'fenda', toolA: 150 }), m], 7), ...Array.from({ length: 14 }, (_, k) => comP(m, { af: [44 + Math.max(0, onda(k, 14, 2)) * 26, 84], toolA: 180 + k / 14 * 720, mouth: 'g', hd: onda(k, 14, 2) * 3 })), ...tween([m, comP(P_.idle, { af: [-30, 40], tool: 'fenda', toolA: 150 }), P_.idle], 7)]; })[i]],
   // ---- passagens no chão ----
-  sai: [12, i => lazyA('sai', () => tween([P_.idle, P_.prep, P_.empurra, gait(.06, .1)], 12))[i]],
-  paraAnda: [10, i => lazyA('paraAnda', () => tween([gait(.1, 0), P_.volta, comP(P_.idle, { lean: 2, sq: .02 }), P_.idle], 10))[i]],
-  paraCorre: [22, i => lazyA('paraCorre', () => [...tween([gait(.02, 1), P_.freia], 5), ...tween([P_.freia, P_.freia2, comP(P_.freia, { lean: -16 })], 6), ...tween([P_.freia, P_.tomba, P_.volta, P_.idle], 11)])[i]],
-  derrapa: [8, i => lazyA('derrapa', () => [...tween([gait(.02, 1), P_.freia], 4), ...tween([P_.freia, P_.freia2], 4)])[i]],
-  vira: [10, i => lazyA('vira', () => { const a = comP(P_.freia2, { lean: 10 }), bw = [-1, -.9, -.72, .66, .8, .92, 1, 1, 1, 1]; return tween([a, comP(P_.agacha, { lean: 4 }), P_.empurra, gait(.06, .4)], 10).map((p, k) => comP(p, { bw: bw[k], eye: k < 5 ? 'n' : p.eye })); })[i]],
-  olhaCima: [7, i => lazyA('olhaCima', () => tween([P_.idle, P_.olha], 7))[i]], baixaOlho: [6, i => lazyA('baixaOlho', () => tween([P_.olha, P_.idle], 6))[i]],
-  abaixa: [6, i => lazyA('abaixa', () => tween([P_.idle, P_.agacha], 6))[i]], levanta: [6, i => lazyA('levanta', () => tween([P_.agacha, P_.idle], 6))[i]],
-  carrega: [5, i => lazyA('carrega', () => tween([P_.olha, P_.prep, comP(P_.empurra, { lean: 18 })], 5))[i]],
+  sai: [16, i => lazyA('sai', () => tween([P_.idle, P_.prep, P_.empurra, gait(.06, .1)], 16))[i]],
+  paraAnda: [14, i => lazyA('paraAnda', () => tween([gait(.1, 0), P_.volta, comP(P_.idle, { lean: 2, sq: .02 }), P_.idle], 14))[i]],
+  paraCorre: [26, i => lazyA('paraCorre', () => [...tween([gait(.02, 1), P_.freia], 5), ...tween([P_.freia, P_.freia2, comP(P_.freia, { lean: -16 })], 7), ...tween([P_.freia, P_.tomba, P_.volta, P_.idle], 14)])[i]],
+  derrapa: [12, i => lazyA('derrapa', () => [...tween([gait(.02, 1), P_.freia], 5), ...tween([P_.freia, P_.freia2, comP(P_.freia2, { lean: -9, w: -.7 })], 7)])[i]],
+  vira: [16, i => lazyA('vira', () => { const a = comP(P_.freia2, { lean: 10 }), bw = [-1, -.97, -.9, -.8, -.66, .62, .72, .82, .9, .96]; return tween([a, comP(P_.agacha, { lean: 4 }), P_.empurra, gait(.06, .4)], 16).map((p, k) => comP(p, { bw: bw[k] || 1, eye: k < 8 ? 'n' : p.eye })); })[i]],
+  olhaCima: [10, i => lazyA('olhaCima', () => tween([P_.idle, P_.olha], 10))[i]], baixaOlho: [9, i => lazyA('baixaOlho', () => tween([P_.olha, P_.idle], 9))[i]],
+  abaixa: [10, i => lazyA('abaixa', () => tween([P_.idle, comP(P_.agacha, { sq: .05, w: .8 }), P_.agacha], 10))[i]], levanta: [10, i => lazyA('levanta', () => tween([P_.agacha, comP(P_.idle, { sq: -.03, w: -.6 }), P_.idle], 10))[i]],
+  carrega: [8, i => lazyA('carrega', () => tween([P_.olha, P_.prep, comP(P_.empurra, { lean: 18 })], 8))[i]],
   // ---- passagens no ar ----
-  decola: [5, i => lazyA('decola', () => tween([P_.agacha, P_.salta], 5))[i]], sobe: [6, i => comP(P_.sobe, { w: -1 + onda(i, 6) * .5, af: [118 + onda(i, 6) * 5, 30] })],
-  topo: [8, i => lazyA('topo', () => tween([P_.sobe, P_.topo, P_.cai], 8))[i]], cai: [6, i => comP(P_.cai, { w: 2 + onda(i, 6) * .7, af: [128 + onda(i, 6) * 14, -16], ab: [-112 - onda(i, 6) * 14, 16] })],
-  pousa: [9, i => lazyA('pousa', () => tween([comP(P_.agacha, { sq: .1, w: -1.6 }), comP(P_.agacha, { sq: .04 }), P_.volta, P_.idle], 9))[i]],
-  gira: [8, i => comP(P_.bola, { spin: i * 45 })],
+  decola: [8, i => lazyA('decola', () => tween([P_.agacha, comP(P_.salta, { sq: -.06 }), P_.salta], 8))[i]], sobe: [8, i => comP(P_.sobe, { w: -1 + onda(i, 8) * .5, af: [118 + onda(i, 8) * 5, 30], lb: [48 + onda(i, 8) * 4, 84, -20] })],
+  topo: [12, i => lazyA('topo', () => tween([P_.sobe, P_.topo, P_.cai], 12))[i]], cai: [8, i => comP(P_.cai, { w: 2 + onda(i, 8) * .7, af: [128 + onda(i, 8) * 14, -16], ab: [-112 - onda(i, 8) * 14, 16], lf: [22 + onda(i, 8) * 6, 40, -10], lb: [-18 - onda(i, 8) * 6, 34, -30] })],
+  pousa: [14, i => lazyA('pousa', () => tween([comP(P_.agacha, { sq: .1, w: -1.6 }), comP(P_.agacha, { sq: .04 }), P_.volta, P_.idle], 14))[i]],
+  gira: [16, i => comP(P_.bola, { spin: i * 22.5 })],
   // ---- ações ----
-  joga: [9, i => lazyA('joga', () => [...tween([P_.idle, P_.arma], 2), ...tween([P_.arma, P_.solta], 2), ...tween([P_.solta, P_.segue, P_.idle], 5)])[i]],
-  dor: [4, i => comP(P_.dor, { hd: -12 + onda(i, 4) * 8, w: 1.6 + onda(i, 4) })],
-  viva: [14, i => lazyA('viva', () => tween([P_.idle, P_.viva0, P_.viva, comP(P_.viva, { y: 7, af: [176, 4] }), P_.viva0, P_.idle], 14))[i]],
-  acena: [8, i => comP(P_.idle, { af: [150 + onda(i, 8) * 18, 14 + onda(i, 8) * 20], hand: 1, eye: 'c', mouth: 'g' })],
+  joga: [14, i => lazyA('joga', () => [...tween([P_.idle, P_.arma], 3), ...tween([P_.arma, P_.solta], 3), ...tween([P_.solta, P_.segue, P_.idle], 8)])[i]],
+  dor: [8, i => comP(P_.dor, { hd: -12 + onda(i, 8) * 8, w: 1.6 + onda(i, 8), af: [112 + onda(i, 8) * 12, 20], lb: [10 - onda(i, 8) * 9, 60, -10] })],
+  viva: [20, i => lazyA('viva', () => tween([P_.idle, P_.viva0, P_.viva, comP(P_.viva, { y: 7, af: [176, 4] }), P_.viva0, P_.idle], 20))[i]],
+  acena: [8, i => comP(P_.idle, { af: [124 + onda(i, 8) * 16, 12 + onda(i, 8) * 22], hand: 1, eye: 'c', mouth: 'g' })],
+  // ---- situações do cenário e da história ----
+  beirada: [14, i => { const s = onda(i, 14), c = onda(i + 3.5, 14); return comP(P_.freia2, { af: [96 + s * 34, 10], ab: [-92 + s * 34, 12], lf: [-6 + s * 3, 6, 0], lb: [30 + c * 10, 46, -16], lean: -4 + c * 9, hd: 6 + s * 5, w: s * 1.2 }); }],
+  empurraP: [16, i => { const l = gait(i / 16, 0); return comP(l, { af: [84, 10 + onda(i, 16, 2) * 5], ab: [76, 14 - onda(i, 16, 2) * 5], lean: 24, hd: -8, hand: 1, handb: 1, mouth: 'e', brow: 1, w: .3 }); }],
+  flutua: [12, i => comP(P_.cai, { af: [136 + onda(i, 12) * 10, -10], ab: [-136 - onda(i + 3, 12) * 10, 10], lf: [26 + onda(i, 12) * 8, 24, -30], lb: [-30 - onda(i + 3, 12) * 8, 24, -40], lean: -4 + onda(i, 12) * 5, hd: -14, w: -1.6 + onda(i, 12, 2) * .8, mouth: 'g', eye: 'u' })],
+  estica: [12, i => lazyA('estica', () => tween([P_.salta, comP(P_.sobe, { est: 1.55, hand: 1, af: [148, 0], ab: [-30, 20], lf: [-4, 6, -60], lb: [14, 40, -50], lean: -6, hd: -26, eye: 'u', mouth: 'O', sq: -.05 }), comP(P_.sobe, { est: 1.35, hand: 1, af: [138, 14], ab: [-60, 40], lf: [10, 30, -40], lb: [30, 60, -30], hd: -24, eye: 'u', mouth: 'e' }), P_.cai], 12))[i]],
+  joelhos: [16, i => lazyA('joelhos', () => { const j = comP(P_.agacha, { lf: [84, 150, 40], lb: [70, 146, 40], af: [14, 16], ab: [26, 20], lean: 22, hd: 26, eye: 'c', mouth: 's', brow: -.8, w: .4, y: -1 }); return [...tween([P_.cai, comP(P_.agacha, { sq: .06 }), j], 8), ...Array.from({ length: 8 }, (_, k) => comP(j, { hd: 26 + onda(k, 8) * 3, sq: .01 + onda(k, 8) * .015 }))]; })[i]],
+  decide: [14, i => lazyA('decide', () => tween([comP(P_.agacha, { lean: 22, hd: 20, eye: 'c', mouth: 's' }), comP(P_.volta, { hd: -6, brow: 1, mouth: 'n' }), comP(P_.idle, { af: [118, 112], ab: [24, 40], hd: -16, eye: 'u', brow: 1, mouth: 'e', w: 1 }), comP(P_.idle, { af: [104, 120], ab: [20, 34], hd: -12, eye: 'u', brow: 1, mouth: 'g', w: .8 })], 14))[i]],
+  grita: [8, i => comP(P_.idle, { est: 1.25, af: [122 + onda(i, 8) * 8, 18], ab: [96, 60], lean: -8, hd: -24 + onda(i, 8) * 4, eye: 'u', mouth: 'O', hand: 1, handb: 1, w: .8 + onda(i, 8) * .5 })],
   // ---- Supernova: transformação e voo, com passagem em cada mudança de direção ----
   junta: [16, i => lazyA('junta', () => [...tween([P_.idle, P_.junta], 6), ...Array.from({ length: 10 }, (_, k) => comP(mixP(P_.junta, P_.junta2, k / 9), { x: k % 2 ? .6 : -.6, w: -.6 - k * .2 }))])[i]],
   explode: [12, i => lazyA('explode', () => [...tween([P_.junta2, P_.explode], 3), ...Array.from({ length: 5 }, (_, k) => comP(P_.explode, { y: 8 + k, w: -2.4 + (k % 2) * .9 })), ...tween([comP(P_.explode, { y: 12 }), P_.paira], 4)])[i]],
@@ -233,7 +251,7 @@ const AN = {
   viraVoo: [10, i => lazyA('viraVoo', () => { const bw = [-1, -1, -.88, -.7, .66, .82, 1, 1, 1, 1]; return tween([comP(P_.voa, { spin: 40 }), P_.breca, P_.bola, P_.voa], 10).map((p, k) => comP(p, { bw: bw[k], spin: p.spin * (bw[k] < 0 ? -1 : 1), eye: 'n' })); })[i]],
   investe: [4, i => comP(P_.investe, { w: 2.6 + (i % 2) * .8 })], atira: [6, i => lazyA('atira', () => tween([P_.mira2, P_.mira, P_.mira, P_.mira2], 6))[i]],
   // ---- família ----
-  anda: [12, i => comP(gait(i / 12, 0), { mouth: 'n' })],
+  anda: [16, i => comP(gait(i / 16, 0), { mouth: 'n' })],
   abraca: [8, i => comP(P_.idle, { af: [74, 44], ab: [66, 40], lean: 8 + onda(i, 8), hd: 8, eye: 'c', mouth: 'g' })],
   triste: [8, i => comP(P_.idle, { af: [86 + onda(i, 8) * 3, 30], ab: [92, 24], lean: 6, hd: 2 + onda(i, 8) * 2, hand: 1, handb: 1, mouth: 's', brow: -.8 })],
   micro: [8, i => comP(P_.idle, { af: [44, 62], mic: 1, micA: 74, sq: .012 + onda(i, 8) * .016, hd: onda(i, 8) * 2 })],
@@ -243,11 +261,11 @@ const AN = {
   solda: [6, i => comP(P_.agacha, { af: [80 + onda(i, 6) * 5, 10], ab: [96, 60], tool: 'solda', hd: 6, eye: 'b' })],
   carrega2: [12, i => comP(gait(i / 12, 0), { af: [88, 34], ab: [92, 30], lean: -6, hand: 1, handb: 1 })],
 };
-// passada contínua: 9 intensidades x 12 quadros
-const NIV = 9; for (let n = 0; n < NIV; n++) AN['g' + n] = [12, i => gait(i / 12, n / (NIV - 1) * 2)];
+// passada contínua: 9 intensidades x 16 quadros
+const NIV = 9, GQ = 16; for (let n = 0; n < NIV; n++) AN['g' + n] = [GQ, i => gait(i / GQ, n / (NIV - 1) * 2)];
 // arremesso correndo: pernas da passada + braço do arremesso
-for (const n of [1, 4, 8]) AN['gj' + n] = [36, i => { const a = gait((i % 12) / 12, n / 4), b = AN.joga[1](2 + ((i / 12) | 0) * 2); return comP(a, { af: b.af, tool: b.tool, toolA: b.toolA, hand: b.hand, mouth: b.mouth, brow: 1 }); }];
-AN.jogaAr = [6, i => comP(P_.topo, { af: AN.joga[1](i + 1).af, tool: AN.joga[1](i + 1).tool, toolA: 150, hand: 1, brow: 1, mouth: 'O' })];
+for (const n of [1, 4, 8]) AN['gj' + n] = [GQ * 4, i => { const a = gait((i % GQ) / GQ, n / 4), b = AN.joga[1](3 + ((i / GQ) | 0) * 2); return comP(a, { af: b.af, tool: b.tool, toolA: b.toolA, hand: b.hand, mouth: b.mouth, brow: 1 }); }];
+AN.jogaAr = [10, i => comP(P_.topo, { af: AN.joga[1](i + 2).af, tool: AN.joga[1](i + 2).tool, toolA: 150, hand: 1, brow: 1, mouth: 'O' })];
 // poses de canto: um golpe rápido na direção da nota e uma acomodada. Cada cantor tem o seu jeito.
 const JEITO = { teo: {}, zeca: { ab: [20, 40], lean: 2, handb: 1, wide: 8 }, brasa: { lean: 6, hd: 8, wide: 10, ab: [-10, 30] }, lumi: { ab: [-20, -10], handb: 1, wide: -4 }, dark: { lean: 6, hd: 10, wide: 8, brow: 1 } };
 const canta = (o, k) => { const q = comP(P_.idle, Object.assign({ mic: 1, micA: 74, mouth: 'O', handb: 1 }, o, k)); return segura(q); };
@@ -277,12 +295,12 @@ const rosto2 = new Map(); const cara = im => { if (!rosto2.has(im)) rosto2.set(i
 // jogo de quadros com os nomes que o resto do jogo usa
 function elenco(id) {
   const o = { id, q: (a, i) => quadro(id, a, i) }, g = (n, f) => Object.defineProperty(o, n, { get: f }), arr = (n, a) => { const L = []; for (let i = 0; i < AN[a][0]; i++) Object.defineProperty(L, i, { get: () => quadro(id, a, i) }); L.length = AN[a][0]; o[n] = L; };
-  g('idle', () => quadro(id, 'parado', 0)); g('idle1', () => quadro(id, 'parado', 4)); g('face', () => cara(quadro(id, 'parado', 0))); g('win', () => quadro(id, 'viva', 6)); g('hurt', () => quadro(id, 'dor', 0)); g('lookUp', () => quadro(id, 'olhaCima', 6)); g('jump', () => quadro(id, 'sobe', 0)); g('fall', () => quadro(id, 'cai', 0)); g('white', () => guarda(id + 'W', () => whiten(quadro(id, 'explode', 3))));
+  g('idle', () => quadro(id, 'parado', 0)); g('idle1', () => quadro(id, 'parado', 4)); g('face', () => cara(quadro(id, 'parado', 0))); g('win', () => quadro(id, 'viva', 9)); g('hurt', () => quadro(id, 'dor', 0)); g('lookUp', () => quadro(id, 'olhaCima', 9)); g('jump', () => quadro(id, 'sobe', 0)); g('fall', () => quadro(id, 'cai', 0)); g('white', () => guarda(id + 'W', () => whiten(quadro(id, 'explode', 3))));
   arr('idleA', 'parado'); arr('walk', 'anda'); arr('run', 'g4'); arr('npc', 'micro'); return o;
 }
 // pernas girando rápido demais pra ver: borrão em volta do corpo inclinado
 AN.pernas = [6, i => comP(P_.empurra, { lf: [30, 60, 0], lb: [-30, 60, 0], lean: 24, af: [-58 + onda(i, 6) * 6, 20], ab: [-70 - onda(i, 6) * 6, 16], w: 2 + onda(i, 6) * .6, mouth: 'e' })];
-function pernas(id, i) { i = ((i | 0) % 6 + 6) % 6; return guarda(id + 'pernas' + i, () => { const im = quadro(id, 'pernas', i), L = GENTE[id], [c, g] = mkCanvas(KID_W, KID_H); g.drawImage(im, 0, 0, KID_W, KID_FOOT - 14, 0, 0, KID_W, KID_FOOT - 14); const cs = [L.shoe, L.sole, drk(L.shoe), L.shoe, L.legs, drk(L.shoe, 1.6)], cx = KID_W / 2 - 1, cy = KID_FOOT - 7.5; for (let y = 0; y < 17; y++) for (let x = 0; x < 34; x++) { const u = (x - 16.5) / 16, v = (y - 8) / 7.6, d = u * u + v * v; if (d > 1) continue; const a = Math.atan2(v, u) / 6.283 + i / 6, s = Math.floor(((a + Math.sqrt(d) * .45) * 6 % 6 + 6) % 6); g.fillStyle = d > .86 ? OUT : d < .1 ? L.sock : cs[s]; g.fillRect(Math.round(cx - 17 + x), Math.round(cy - 8 + y), 1, 1); } return c; }); }
+function pernas(id, i) { i = ((i | 0) % 6 + 6) % 6; return guarda(id + 'pernas' + i, () => { const im = quadro(id, 'pernas', i), L = GENTE[id], [c, g] = mkCanvas(KID_W, KID_H); g.drawImage(im, 0, 0, KID_W, KID_FOOT - 14, 0, 0, KID_W, KID_FOOT - 14); const cs = [L.shoe, L.sole, drk(L.shoe), L.shoe, L.legs, drk(L.shoe, 1.6)], cx = KID_W / 2 - 1, cy = KID_FOOT - 7.5; for (let y = 0; y < 17; y += .5) for (let x = 0; x < 34; x += .5) { const u = (x - 16.5) / 16, v = (y - 8) / 7.6, d = u * u + v * v; if (d > 1) continue; const a = Math.atan2(v, u) / 6.283 + i / 6, s = Math.floor(((a + Math.sqrt(d) * .45) * 6 % 6 + 6) % 6); g.fillStyle = d > .93 ? OUT : d < .1 ? L.sock : cs[s]; g.fillRect(rd(cx - 17 + x), rd(cy - 8 + y), .5, .5); } return c; }); }
 Object.assign(SPR, { boy: elenco('teo'), boySuper: elenco('super'), dark: elenco('dark'), momSet: elenco('mae'), lia: elenco('lia'), zeca: elenco('zeca'), brasa: elenco('brasa'), lumi: elenco('lumi') });
 // a chave de fenda voando
 SPR.fenda = (() => { const t = new Tela(16, 20); t.mv(8, 6); drawTool(t, 'fenda'); return t.img(); })();
@@ -305,37 +323,40 @@ function animVoo(A, o, dt) {
   if (A.um) return quadroUm(id, A);
   const a = A.s !== 'voa' ? (o.vy < -90 ? 'voaCima' : 'paira') : o.vy < -v * .55 ? 'voaCima' : o.vy > v * .55 ? 'voaBaixo' : 'voa'; return quadro(id, a, A.t * (a === 'paira' ? 9 : 15));
 }
+// parado com metade do pé pra fora: se equilibra
+const naBeira = () => { if (P.mover || P.loop || P.sl || !L.grid) return false; const y = Math.floor((P.y + P.h + 2) / T), x = P.x + 6 + P.face * 2, oco = q => { const t = tileAt(Math.floor(q / T), y); return !isSolid(t) && t !== 3 && !SLOPE[t]; }; return oco(x) && oco(x + P.face * 12); };
 const niveis = v => v < 60 ? 0 : v < 145 ? (v - 60) / 21 : Math.min(8, 4 + (v - 145) / 24);
 function animTeo(A, dt) {
   const v = Math.abs(P.vx), sup = P.super, id = sup ? 'super' : 'teo', dir = P.dir || 0, chao = P.ground || P.loop;
   if (P.trans) { const k = P.trans.t; A.um = null; A.s = 'paira'; A.ang = 0; A.t += dt; return k < TRANS_HIT ? quadro(k > .4 && Math.floor(k * k * 22) % 2 ? 'super' : 'teo', 'junta', Math.min(15, k / TRANS_HIT * 16)) : quadro('super', 'explode', Math.min(11, (k - TRANS_HIT) / (TRANS_T - TRANS_HIT) * 12)); }
   if (P.dead > 0 || P.hurtT > 0) { A.t += dt; A.um = null; A.s = 'parado'; A.air = true; return quadro(id, 'dor', A.t * 14); }
-  if (L.pick || (L.goal && L.goal.t > 1.5)) { A.t += dt; return quadro(id, 'viva', A.t * 20); }
+  if (L.pick || (L.goal && !L.goal.nave && L.goal.t > 1.5)) { A.t += dt; return quadro(id, 'viva', A.t * 28); }
   if (sup) return animVoo(A, { vx: P.vx, vy: P.ground ? 0 : P.vy, face: P.face, dash: P.dashT, aim: P.shootT > 0 ? 1 - P.shootT / .24 : -1 }, dt);
   A.t += dt; andaUm(A, dt);
-  if (P.rev) { A.um = null; A.s = 'anda'; A.f += dt * (12 + P.rev * 34); return P.rev < .2 ? quadro(id, 'carrega', Math.min(4, P.rev * 25)) : pernas(id, A.f); }
+  if (P.rev) { A.um = null; A.s = 'anda'; A.f += dt * (12 + P.rev * 34); return P.rev < .2 ? quadro(id, 'carrega', Math.min(7, P.rev * 40)) : pernas(id, A.f); }
   // passada: o quadro avança pela distância andada e a intensidade muda aos poucos
-  A.niv += clamp(niveis(v) - A.niv, -dt * 11, dt * 11); A.f += v * dt / (34 + A.niv * 6) * 12; const n = Math.round(A.niv), jog = P.atkT > 0 ? 1 - P.atkT / ATK_T : -1;
+  A.niv += clamp(niveis(v) - A.niv, -dt * 11, dt * 11); A.f += v * dt / (34 + A.niv * 6) * GQ; const n = Math.round(A.niv), jog = P.atkT > 0 ? 1 - P.atkT / ATK_T : -1;
   if (!chao) {
-    if (!A.air) { A.air = true; A.fall = 0; if (P.vy < -60) toca(A, 'decola', 34); else A.um = null; A.s = 'anda'; } A.fall = Math.max(A.fall, P.vy);
-    if (jog >= 0) return quadro(id, 'jogaAr', Math.min(5, jog * 6)); if (P.flipT > 0) return quadro(id, 'gira', (.36 - P.flipT) / .36 * 8); if (A.um && A.um.a === 'decola') return quadroUm(id, A);
-    return P.vy < -110 ? quadro(id, 'sobe', A.t * 12) : P.vy < 130 ? quadro(id, 'topo', Math.min(7, (P.vy + 110) / 240 * 8)) : quadro(id, 'cai', A.t * 14);
+    if (!A.air) { A.air = true; A.fall = 0; if (P.vy < -60) toca(A, 'decola', 54); else A.um = null; A.s = 'anda'; } A.fall = Math.max(A.fall, P.vy);
+    if (jog >= 0) return quadro(id, 'jogaAr', Math.min(9, jog * 10)); if (P.flipT > 0) return quadro(id, 'gira', (.36 - P.flipT) / .36 * 16); if (A.um && A.um.a === 'decola') return quadroUm(id, A); if (P.vento) return quadro(id, 'flutua', A.t * 14);
+    return P.vy < -110 ? quadro(id, 'sobe', A.t * 16) : P.vy < 130 ? quadro(id, 'topo', Math.min(11, (P.vy + 110) / 240 * 12)) : quadro(id, 'cai', A.t * 18);
   }
-  if (A.air) { A.air = false; A.um = null; if (v < 70 && A.fall > 120) { toca(A, 'pousa', 30); A.s = 'parado'; } }
-  if (jog >= 0) return v < 25 ? quadro(id, 'joga', Math.min(8, 2 + jog * 7)) : quadro(id, 'gj' + (n < 3 ? 1 : n < 7 ? 4 : 8), Math.floor(A.f) % 12 + 12 * Math.min(2, Math.floor(jog * 3)));
+  if (A.air) { A.air = false; A.um = null; if (v < 70 && A.fall > 120) { toca(A, 'pousa', 46); A.s = 'parado'; } }
+  if (jog >= 0) return v < 25 ? quadro(id, 'joga', Math.min(13, 3 + jog * 11)) : quadro(id, 'gj' + (n < 3 ? 1 : n < 7 ? 4 : 8), Math.floor(A.f) % GQ + GQ * Math.min(3, Math.floor(jog * 4)));
   if (P.loop) { A.um = null; A.s = 'anda'; return v > 330 ? pernas(id, A.f) : quadro(id, 'g' + n, A.f); }
   if (P.s.sup && P.holdK > .1 && P.fury >= 100 && v < 15) { A.um = null; return quadro(id, 'junta', Math.min(15, P.holdK / .9 * 16)); }
-  if (P.skid) { if (A.s !== 'freia') toca(A, 'derrapa', 26, true); A.s = 'freia'; A.face = P.face; return quadroUm(id, A); }
-  if (P.up && A.s !== 'cima') { A.s = 'cima'; toca(A, 'olhaCima', 30, true); } else if (!P.up && A.s === 'cima') { A.s = 'parado'; toca(A, 'baixaOlho', 30); }
-  if (P.drop && v < 12 && A.s !== 'baixo') { A.s = 'baixo'; toca(A, 'abaixa', 36, true); } else if (A.s === 'baixo' && !(P.drop && v < 12)) { A.s = 'parado'; toca(A, 'levanta', 36); }
+  if (P.skid) { if (A.s !== 'freia') toca(A, 'derrapa', 40, true); A.s = 'freia'; A.face = P.face; return quadroUm(id, A); }
+  if (P.up && A.s !== 'cima') { A.s = 'cima'; toca(A, 'olhaCima', 42, true); } else if (!P.up && A.s === 'cima') { A.s = 'parado'; toca(A, 'baixaOlho', 44); }
+  if (P.drop && v < 12 && A.s !== 'baixo') { A.s = 'baixo'; toca(A, 'abaixa', 58, true); } else if (A.s === 'baixo' && !(P.drop && v < 12)) { A.s = 'parado'; toca(A, 'levanta', 58); }
+  if (dir && P.wall && v < 12) { A.um = null; A.s = 'parado'; A.idle = 0; A.face = P.face; return quadro(id, 'empurraP', A.t * 18); }
   if (dir) {
-    if (A.s === 'freia' || (P.face !== A.face && v < 70)) { A.um = null; toca(A, 'vira', 32); A.s = 'anda'; }
-    else if (A.s === 'parado' && v < 90) { toca(A, 'sai', 38); A.s = 'anda'; } else if (A.s === 'para' || A.s === 'parado') { A.um = null; A.s = 'anda'; }
+    if (A.s === 'freia' || (P.face !== A.face && v < 70)) { A.um = null; toca(A, 'vira', 50); A.s = 'anda'; }
+    else if (A.s === 'parado' && v < 90) { toca(A, 'sai', 50); A.s = 'anda'; } else if (A.s === 'para' || A.s === 'parado') { A.um = null; A.s = 'anda'; }
     if (A.um && v > 170) A.um = null;
   } else if (A.s === 'anda' || A.s === 'freia') {
-    if (v > 125 && !P.sl) { A.s = 'para'; toca(A, 'paraCorre', 30); } else if (v < 50) { A.s = 'para'; toca(A, 'paraAnda', 30); }
+    if (v > 125 && !P.sl) { A.s = 'para'; toca(A, 'paraCorre', 36); } else if (v < 50) { A.s = 'para'; toca(A, 'paraAnda', 42); }
   } else if (A.s === 'para' && !A.um) A.s = v > 60 ? 'anda' : 'parado';
   A.face = P.face; if (A.um) { A.idle = 0; return quadroUm(id, A); }
   if (v > 12) { A.idle = 0; return v > 330 ? pernas(id, A.f) : quadro(id, 'g' + n, A.f); }
-  A.idle += dt; const e = A.idle % 9; return e > 5 && e < 7.8 ? quadro(id, 'tedio', (e - 5) * 10) : quadro(id, 'parado', A.idle * 9);
+  A.idle += dt; if (naBeira()) return quadro(id, 'beirada', A.idle * 20); const e = A.idle % 9; return e > 5 && e < 7.8 ? quadro(id, 'tedio', (e - 5) * 10) : quadro(id, 'parado', A.idle * 9);
 }

@@ -30,13 +30,13 @@ const SCENES = {
       spaceBg(gt); drawPlanet(bx, W - 80, 150, 60, '#3a80e0', '#1a40a0');
       drawPlanet(bx, 70, 50, 16, '#ff70c0', '#c03c8a', '#ffd0f0');
       bx.drawImage(SHIPS.disco[Math.floor(gt * 10) % 4](), Math.round((gt * 50) % (W + 40)) - 40, 60 + Math.round(Math.sin(gt * 2) * 8));
-      drawGente(bx, SPR.boy.q('g5', gt * 28), W / 2, 184); drawNave(bx, W / 2 + 92, 128 + Math.sin(gt * 3) * 3, 1);
+      drawGente(bx, SPR.boy.q('g5', gt * 37), W / 2, 184); drawNave(bx, W / 2 + 92, 128 + Math.sin(gt * 3) * 3, 1);
     },
     ui() {
       const y = 62 + Math.round(Math.sin(gt * 2) * 2);
       txt('RESGATE NAS', W / 2, y, 16, '#ffffff', 'center'); txt('ESTRELAS', W / 2, y + 26, 24, '#ffd040', 'center');
-      if (Math.floor(gt * 2) % 2) txt('TOQUE PARA COMEÇAR', W / 2, 140, 8, '#ffffff', 'center');
-      txt('v5.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
+      if (Math.floor(gt * 2) % 2) txt('TOQUE PARA COMEÇAR', W / 2, 204, 8, '#ffffff', 'center');
+      txt('v6.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
       if (taps.length || pressedKey('Enter') || pressedKey('Space')) { taps = []; sfx('click'); if (!S.intro) { CUT = () => { S.intro = true; save(); go('map'); }; go('cut'); } else go('map'); }
     }
   },
@@ -230,12 +230,12 @@ function mapArt() {
   if (MAPA) return MAPA; const o = {};
   // ilhota: pedaço do chão da fase com enfeites dela em cima
   const isle = (key, n, list) => { const t = themeTiles(key), b = t.isle(n), h = 74, [c, g] = mkCanvas(Math.max(b.width, 60), h), X = (c.width - b.width) / 2 | 0; for (let [k, x, s = 1] of list) { const im = typeof k === 'number' ? t.props[k] : k; if (im !== k) s /= 2; g.drawImage(im, X + x, h - b.height + 10 - Math.round(im.height * s), Math.round(im.width * s), Math.round(im.height * s)); } g.drawImage(b, X, h - b.height); return c; };
-  const casa = (w, h, x, ...a) => px(w, h, p => house(p, x, h - 2, ...a));
-  o.rua = isle('rua', 3, [[1, -2, .7], [casa(56, 60, 6, 40, 30, '#f8c070', '#c84050', 0), 8, .6], [0, 36, .6]]);
+  const vet = (w, h, f) => { const [c, g] = mkCanvas(w, h); f(g); return c; };
+  o.rua = isle('rua', 3, [[1, -2, .7], [vet(56, 60, g => casa(g, 8, 58, 40, 30, '#f8c070', '#c84050', 0)), 8, .6], [0, 36, .6]]);
   o.ferro = isle('ferro', 3, [[1, 2, .8], [5, 30, .7]]);
-  o.garagem = isle('rua', 3, [[px(60, 50, p => { house(p, 6, 48, 44, 26, '#a8b8d8', '#e08020', 1); p.rect(11, 29, 24, 19, '#5a6478'); for (let k = 0; k < 5; k++) p.rect(11, 30 + k * 4, 24, 1, '#98a4bc'); }), 0, .8]]);
-  o.jujuba = isle('jujuba', 3, [[0, -6, .7], [5, 14, .8], [3, 32, .8]]);
-  o.magma = isle('magma', 3, [[px(60, 48, p => { const r = ramp('#703048'); p.poly([[2, 48], [22, 8], [36, 8], [58, 48]], (X, Y) => dith(r, .8 - X / 62, X, Y)); p.rect(22, 6, 14, 4, '#ff8a20'); p.rect(24, 5, 10, 2, '#ffe070'); p.line(28, 10, 24, 34, '#ff7a18', 3); p.line(32, 10, 38, 26, '#ffb030', 2); }), -2, .9]]);
+  o.garagem = isle('rua', 3, [[vet(60, 50, g => { casa(g, 6, 48, 46, 30, '#a8b8d8', '#e08020', 2); fr(g, 10, 25, 24, 21, gr(g, 0, 25, 0, 46, '#8a96b0', '#5a6478')); for (let k = 1; k < 7; k++) ln(g, 10, 25 + k * 3, 34, 25 + k * 3, 'rgba(230,240,255,.5)'); }), 0, .8]]);
+  o.jujuba = isle('jujuba', 3, [[0, -6, .7], [7, 8, .7], [4, 30, .8]]);
+  o.magma = isle('magma', 3, [[vet(60, 50, g => { luz(g, 29, 8, 18, 'rgba(255,130,40,.7)'); fp(g, [[1, 50], [14, 28], [23, 9], [35, 9], [44, 26], [59, 50]], gr(g, 4, 0, 56, 0, '#a05a70', '#6a3048', '#381828')); fe(g, 29, 9, 6, 1.6, '#ffe070'); for (const p of [[[27, 10], [25, 20], [28, 30], [22, 44]], [[32, 10], [35, 20], [40, 30]]]) { curva(g, p, '#ff7a18', 2.4); curva(g, p, '#ffe070', .8); } }), -2, .9]]);
   o.cristal = isle('cristal', 3, [[1, -4], [0, 12], [2, 34, .8]]);
   const badge = (c, f) => px(44, 40, p => { p.puff([[22, 24, 17, 13]], ramp(c)); f(p); });
   o.decolagem = px(50, 40, p => { p.puff([[14, 30, 10, 7], [26, 27, 12, 9], [38, 31, 10, 7]], [ '#7a90d0', '#a8bcec', '#dce8ff', '#ffffff']); p.poly([[25, 1], [33, 12], [33, 24], [17, 24], [17, 12]], (X, Y) => X < 22 ? '#ffffff' : X < 29 ? '#d8e0f0' : '#98a4c0'); p.poly([[25, 1], [31, 9], [19, 9]], '#f04048'); p.ell(25, 14, 3.5, 3.5, '#40c0f0'); p.poly([[17, 16], [11, 25], [17, 24]], '#f04048'); p.poly([[33, 16], [39, 25], [33, 24]], '#b02038'); p.rect(21, 24, 8, 4, '#ffb030'); p.rect(23, 26, 4, 5, '#ffe880'); });
@@ -308,6 +308,6 @@ function frame(now) {
   taps = [];
   requestAnimationFrame(frame);
 }
-prepara('teo', 'parado', 'sai', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'paraAnda', 'paraCorre', 'vira', 'decola', 'sobe', 'topo', 'cai', 'pousa', 'joga', 'jogaAr', 'gj1', 'gj4', 'g7', 'g8', 'derrapa', 'olhaCima', 'baixaOlho', 'abaixa', 'levanta', 'gira', 'carrega', 'dor', 'viva', 'tedio', 'gj8');
+prepara('teo', 'parado', 'sai', 'g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6', 'paraAnda', 'paraCorre', 'vira', 'decola', 'sobe', 'topo', 'cai', 'pousa', 'joga', 'jogaAr', 'gj1', 'gj4', 'g7', 'g8', 'derrapa', 'flutua', 'beirada', 'empurraP', 'olhaCima', 'baixaOlho', 'abaixa', 'levanta', 'gira', 'carrega', 'dor', 'viva', 'tedio', 'gj8');
 Promise.race([(window.FONT_READY || Promise.resolve()).catch(() => { }), new Promise(r => setTimeout(r, 1500))]).then(() => requestAnimationFrame(frame));
 window.__G = { get RH() { return RH; }, startRhythm, rPress, startSpace, get SP() { return SPC; }, get S() { return S; }, get P() { return P; }, get L() { return L; }, get SH() { return SH; }, get scene() { return scene; }, startPlat, startShip, startBonus, get BN() { return BN; }, buildRows, go, pull, enterNode };

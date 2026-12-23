@@ -122,7 +122,7 @@ const bossPic = (k, o = { t: 0 }) => { const b = BOSS[k], [c, g] = mkCanvas(b.w,
 // desenha uma forma centrada em (x, y). fl: 1 = levou pancada (branco), 2 = aviso de ataque (vermelho)
 const [flc, flg] = mkCanvas(200, 160);
 function drawForm(g, form, x, y, o, fl = 0, flip = false) {
-  const b = BOSS[form]; flg.setTransform(1, 0, 0, 1, 0, 0); flg.clearRect(0, 0, 200, 160); if (flip) { flg.translate(b.w, 0); flg.scale(-1, 1); } b.draw(flg, o); flg.setTransform(1, 0, 0, 1, 0, 0);
+  const b = BOSS[form]; flg.setTransform(HD, 0, 0, HD, 0, 0); flg.clearRect(0, 0, 200, 160); if (flip) { flg.translate(b.w, 0); flg.scale(-1, 1); } b.draw(flg, o); flg.setTransform(HD, 0, 0, HD, 0, 0);
   if (fl) { flg.globalCompositeOperation = 'source-atop'; flg.fillStyle = fl === 1 ? '#ffffff' : 'rgba(255,60,80,.45)'; flg.fillRect(0, 0, 200, 160); flg.globalCompositeOperation = 'source-over'; }
   g.drawImage(flc, Math.round(x - b.w / 2), Math.round(y - b.h / 2));
 }
@@ -143,4 +143,4 @@ const SHIPS = {
   dardo: [0, 1].map(k => im(46, 28, g => { part(g, '#2c8890', SP([[42, 3], [24, 9], [40, 12]]), 1.6); part(g, '#2c8890', SP([[42, 25], [24, 19], [40, 16]]), 1.6); part(g, '#40d0c0', SP([[1, 14], [22, 7], [42, 10], [42, 18], [22, 21]]), 2.6); glorpHead(g, 26, 11, .62); dome(g, 26, 10, 7.4); part(g, '#40d0c0', SR(16, 14, 22, 4), 1); pf(g, k ? '#ffffff' : '#ffb030', SE(43, 14, 2.4, 3)); pf(g, '#ff4060', SE(4, 14, 1.6, 1.4)); })),
   canhao: [0, 1].map(k => im(46, 40, g => { part(g, '#5a50a0', SP([[14, 6], [34, 2], [30, 12], [16, 14]]), 1.6); part(g, '#5a50a0', SP([[14, 34], [34, 38], [30, 28], [16, 26]]), 1.6); part(g, DARK, SR(1, 16, 18, 8), 1.6); part(g, '#ff4060', SE(3, 20, 2, 3), .8); part(g, '#9a80f0', SE(27, 20, 14, 12), 3); part(g, '#fff0ff', SE(24, 20, 7, 7), 1); pf(g, OUT, SE(22, 20, 2.6, 3.6)); pf(g, '#ffffff', SE(21.4, 18.4, 1, 1)); pf(g, k ? '#ffffff' : '#60ff90', SR(39, 17, 3, 6)); })),
 };
-const HERO_UFO = im(168, 74, g => { glorpHead(g, 62, 26, 1.3); glorpHead(g, 106, 26, 1.3); glorx(g, 84, 26, .8); g.globalAlpha = .4; pf(g, '#a0f0ff', SE(84, 30, 44, 28)); g.globalAlpha = 1; pf(g, '#ffffff', SC_(52, 20, 60, 10, 1.6)); part(g, '#7a50c0', SE(84, 48, 82, 17), 5); part(g, '#b088f0', SE(84, 40, 52, 7), 2); for (let k = 0; k < 11; k++) part(g, k % 2 ? '#ffe040' : '#ff60c0', SE(14 + k * 14, 50 - Math.abs(k - 5) * .8, 4, 3.4), 1); part(g, DARK, SP([[56, 62], [112, 62], [100, 72], [68, 72]]), 2); pf(g, '#c0ffd0', SR(70, 70, 28, 3)); });
+const HERO_UFO = im(168, 74, g => { glorpHead(g, 62, 26, 1.3); glorpHead(g, 106, 26, 1.3); glorx(g, 84, 26, .8); part(g, '#7a50c0', SE(84, 48, 82, 17), 5); part(g, '#b088f0', SE(84, 40, 52, 7), 2); for (let k = 0; k < 11; k++) part(g, k % 2 ? '#ffe040' : '#ff60c0', SE(14 + k * 14, 50 - Math.abs(k - 5) * .8, 4, 3.4), 1); part(g, DARK, SP([[56, 62], [112, 62], [100, 72], [68, 72]]), 2); pf(g, '#c0ffd0', SR(70, 70, 28, 3)); });

@@ -84,7 +84,7 @@ function updObra(dt) {
 }
 function drawObra() {
   const o = OBRA, s = o.segs[Math.min(o.i, o.segs.length - 1)], k = clamp(o.st / s.d, 0, 1), x = s.x + (s.nx - s.x) * k, y = s.k === 'pula' ? s.y + (s.ny - s.y) * k - Math.sin(k * 3.1416) * 34 : s.y, face = s.k === 'faz' ? s.face : s.nx >= s.x ? 1 : -1;
-  const im = s.k === 'anda' ? quadro('teo', 'g2', o.t * 22) : s.k === 'pula' ? (k < .5 ? quadro('teo', 'sobe', o.t * 12) : quadro('teo', 'cai', o.t * 12)) : quadro('teo', s.a, o.st * (s.a === 'viva' ? 18 : s.a === 'martela' ? 16 : 12));
+  const im = s.k === 'anda' ? quadro('teo', 'g2', o.t * 29) : s.k === 'pula' ? (k < .5 ? quadro('teo', 'sobe', o.t * 12) : quadro('teo', 'cai', o.t * 12)) : quadro('teo', s.a, o.st * (s.a === 'viva' ? 26 : s.a === 'martela' ? 16 : 12));
   const gente_ = () => drawGente(bx, im, x, y, 1, face < 0), nv = nave(o.lv, { S: OBRA_S, p: o.p, who: false, f: Math.floor(o.t * 4) % 2 }); if (s.tr) gente_();
   bx.drawImage(nv, Math.round(o.cx - NCX * OBRA_S), Math.round(o.cy - NCY * OBRA_S)); if (o.brilho > 0) { bx.globalAlpha = clamp(o.brilho * 2, 0, .85); bx.drawImage(white(nv), Math.round(o.cx - NCX * OBRA_S), Math.round(o.cy - NCY * OBRA_S)); bx.globalAlpha = 1; }
   if (!s.tr) gente_(); for (const q of o.sp) R(bx, q.c, Math.round(q.x), Math.round(q.y), 2, 2);

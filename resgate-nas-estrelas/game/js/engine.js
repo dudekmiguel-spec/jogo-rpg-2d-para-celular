@@ -5,6 +5,11 @@ const H = 224, T = 16;
 let W = 400, SC = 1, DPR = 1, OX = 0, OY = 0, SAFE_L = 0, SAFE_R = 0;
 // zoom das fases de plataforma: o mundo é desenhado numa janela menor (VW x VH) e ampliado na tela
 const ZOOM = 1, VH = Math.round(H / ZOOM); let VW = 320;
+// ALTA DEFINIÇÃO: tudo é desenhado com HD x HD pontos por pixel do jogo, então o traço mais fino tem meio pixel.
+// O canvas guarda o tamanho lógico em width/height (o resto do código nem percebe) e o drawImage converte.
+const HD = 2, rd = v => Math.round(v * HD) / HD;
+function dim(c, w, h, k = HD) { delete c.width; delete c.height; w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h)); c.width = w * k; c.height = h * k; c.hd = k; for (const [k, v] of [['width', w], ['height', h]]) Object.defineProperty(c, k, { value: v, configurable: true }); return c; }
+{ const D = CanvasRenderingContext2D.prototype, di = D.drawImage; D.drawImage = function (im, ...a) { const k = im.hd, s = k > HD && !this.imageSmoothingEnabled; if (s) { this.imageSmoothingEnabled = true; this.imageSmoothingQuality = 'high'; this.drawImage(im, ...a); this.imageSmoothingEnabled = false; return; } return !k ? di.call(this, im, ...a) : a.length === 2 ? di.call(this, im, a[0], a[1], im.width, im.height) : a.length === 8 ? di.call(this, im, a[0] * k, a[1] * k, a[2] * k, a[3] * k, a[4], a[5], a[6], a[7]) : di.call(this, im, ...a); }; }
 const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
 const buf = document.createElement('canvas'), bx = buf.getContext('2d');
 const FONT = 'PS2P, "Courier New", monospace';
@@ -16,8 +21,7 @@ function resize() {
   SC = Math.min(ww / W, wh / H);
   OX = (ww - W * SC) / 2; OY = (wh - H * SC) / 2;
   cv.width = Math.round(ww * DPR); cv.height = Math.round(wh * DPR);
-  buf.width = W; buf.height = H; bx.imageSmoothingEnabled = false; VW = Math.round(W * VH / H);
-  bgc.width = W; bgc.height = H; bgx.imageSmoothingEnabled = false;
+  VW = Math.round(W * VH / H); for (const [c, g] of [[buf, bx], [bgc, bgx]]) { dim(c, W, H); g.scale(HD, HD); g.imageSmoothingEnabled = false; }
   // área segura do iPhone (notch) em pixels do jogo
   const cs = getComputedStyle(document.documentElement);
   SAFE_L = Math.max(0, (parseFloat(cs.getPropertyValue('--sal')) || 0) - OX) / SC;
@@ -31,7 +35,7 @@ const hash = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v
 function mulberry(seed) {
   return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
-function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; }
+function mkCanvas(w, h) { const c = dim(document.createElement('canvas'), w, h), g = c.getContext('2d'); g.scale(HD, HD); g.imageSmoothingEnabled = false; return [c, g]; }
 
 // ===== ENTRADA =====
 const keys = {};
