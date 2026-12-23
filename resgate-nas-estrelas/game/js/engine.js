@@ -47,6 +47,25 @@ addEventListener('keydown', e => { initAudio(); if (!keys[e.code]) keys['_' + e.
 addEventListener('keyup', e => { keys[e.code] = false; });
 const pressedKey = c => { const v = keys['_' + c]; keys['_' + c] = false; return v; };
 
+// ===== JOYSTICK (fases de voo): encoste no lado esquerdo da tela; o direcional nasce embaixo do dedo =====
+const STICK = { id: null, bx: 0, by: 0, x: 0, y: 0, r: 26 };
+const stickHome = () => ({ x: SAFE_L + 50, y: H - 48 });
+// devolve a direção com força de 0 a 1 (joystick ou teclado): quem usa decide a velocidade, então ninguém atravessa a tela num arrasto
+function pilot() {
+  let t = touches.find(p => p.id === STICK.id); const h = stickHome();
+  if (!t) { STICK.id = null; t = touches.find(p => p.x < W * .45 && p.y > 40); if (t) { const near = Math.hypot(t.x - h.x, t.y - h.y) < 44; STICK.id = t.id; STICK.bx = near ? h.x : clamp(t.x, SAFE_L + 34, W * .45); STICK.by = near ? h.y : clamp(t.y, 60, H - 34); } }
+  STICK.x = STICK.y = 0;
+  if (t) { const dx = t.x - STICK.bx, dy = t.y - STICK.by, d = Math.hypot(dx, dy), m = clamp((d / STICK.r - .16) / .84, 0, 1); if (m > 0) { STICK.x = dx / d * m; STICK.y = dy / d * m; } }
+  const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
+  if (kx || ky) { const l = Math.hypot(kx, ky); return { x: kx / l, y: ky / l }; } return { x: STICK.x, y: STICK.y };
+}
+function drawStick() {
+  const h = stickHome(), on = STICK.id !== null, x = on ? STICK.bx : h.x, y = on ? STICK.by : h.y;
+  ctx.fillStyle = 'rgba(20,24,60,.35)'; ctx.beginPath(); ctx.arc(x, y, STICK.r + 6, 0, 7); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(255,255,255,${on ? .8 : .45})`; ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.5)'; for (let k = 0; k < 4; k++) { const a = k * 1.5708; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * 29, y + Math.sin(a) * 29); ctx.lineTo(x + Math.cos(a + .2) * 23, y + Math.sin(a + .2) * 23); ctx.lineTo(x + Math.cos(a - .2) * 23, y + Math.sin(a - .2) * 23); ctx.fill(); }
+  ctx.fillStyle = on ? 'rgba(255,220,80,.9)' : 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.arc(x + STICK.x * STICK.r, y + STICK.y * STICK.r, 13, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(20,12,40,.7)'; ctx.stroke();
+}
+
 // ===== ÁUDIO: efeitos + música chiptune com agendador =====
 let AC = null, master = null, musicGain = null, musicOn = true;
 function initAudio() {
@@ -87,6 +106,8 @@ function sfx(n) {
     case 'boom': noise(.5, .25, 800); tone(120, 30, .4, 'square', .08); break;
     case 'shot': tone(900, 400, .06, 'square', .025); break;
     case 'click': tone(660, 990, .05, 'square', .04); break;
+    case 'spring': tone(260, 1100, .22, 'square', .05); tone(520, 1500, .18, 'triangle', .05, .04); break;
+    case 'dash': noise(.25, .12, 2400); tone(200, 800, .2, 'sawtooth', .04); break;
     case 'spin': tone(200, 900, .2, 'triangle', .07); break;
     case 'power': [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, f, .18, 'square', .05, i * .06)); break;
     case 'lvl': [523, 659, 784, 1046].forEach((f, i) => tone(f, f, .15, 'square', .05, i * .08)); break;

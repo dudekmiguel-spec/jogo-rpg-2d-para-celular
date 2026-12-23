@@ -7,10 +7,11 @@ const SP_BOSSES = [
   { name: 'GLORX TITÃ', img: () => SPR.mech2, sc: 2, hp: 320, col: '#ff3040' },
 ];
 function startSpace() {
-  SPC = { t: 0, me: { x: 60, y: H / 2, vx: 0, vy: 0, inv: 2, dash: 0, dashCD: 0, shotCD: 0, dx: 1, dy: 0 }, fury: 100, stars: 0, bi: 0, boss: null, shots: [], eshots: [], items: [], parts: [], drag: {},
+  SPC = { t: 0, me: { x: -30, y: H / 2, vx: 0, vy: 0, inv: 2, dash: 0, dashCD: 0, shotCD: 0, dx: 1, dy: 0, face: 1, aim: 0 }, fury: 100, intro: 1.4, stars: 0, bi: 0, boss: null, shots: [], eshots: [], items: [], parts: [], trail: [], trT: 0,
     banner: { s: 'PERSIGA O IMPERADOR!', t: 3, c: '#fff060' }, next: 2.5, fail: false, win: 0, flash: 1, shake: 0, starT: 0 };
   PAUSED = false; sfx('super'); playMusic('super'); go('space');
 }
+const SPACE_V = 165; // velocidade máxima no joystick (a investida é que é rápida)
 function spBoss(i) {
   const d = SP_BOSSES[i], img = d.img();
   SPC.boss = { i, d, x: W + 40, y: H / 2, w: img.width * d.sc * .8, h: img.height * d.sc * .8, hp: d.hp, mhp: d.hp, t: 0, st: 'enter', stT: 2, n: 0, fl: 0, hitBy: -1, laser: null };
@@ -29,26 +30,25 @@ function spHitBoss(dmg, x, y) {
   }
 }
 function updateSpace(dt) {
-  const m = SPC.me, inp = input(), bt = spBtn();
+  const m = SPC.me, bt = spBtn();
   SPC.t += dt; if (SPC.shake > 0) SPC.shake -= dt; if (SPC.flash > 0) SPC.flash -= dt;
   if (SPC.banner) { SPC.banner.t -= dt; if (SPC.banner.t <= 0) SPC.banner = null; }
   if (SPC.win) { SPC.win += dt; if (Math.random() < .5) spBurst(W * .7 + rnd(-60, 60), H / 2 + rnd(-60, 60), ['#ffe040', '#ff4060', '#ffffff'][Math.floor(rnd(0, 3))], 8, 200); if (SPC.win > 3.2) { SPC = null; finishGame('supernova'); } return; }
   if (SPC.fail) return;
-  // movimento: arraste (cada dedo é seguido pelo id) ou teclado
-  let mx = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), my = (inp.d ? 1 : 0) - ((keys.ArrowUp || keys.KeyW) ? 1 : 0);
-  const seen = {};
-  for (const tc of touches) {
-    if (Math.hypot(tc.x - bt.dash.x, tc.y - bt.dash.y) < bt.dash.r * 1.4 || Math.hypot(tc.x - bt.blast.x, tc.y - bt.blast.y) < bt.blast.r * 1.4) continue;
-    seen[tc.id] = 1; const pv = SPC.drag[tc.id]; if (pv) { m.x += (tc.x - pv.x) * 1.4; m.y += (tc.y - pv.y) * 1.4; } SPC.drag[tc.id] = { x: tc.x, y: tc.y };
-  }
-  for (const k in SPC.drag) if (!seen[k]) delete SPC.drag[k];
-  if (mx || my) { const l = Math.hypot(mx, my); m.x += mx / l * 170 * dt; m.y += my / l * 170 * dt; m.dx = mx / l; m.dy = my / l; }
+  if (SPC.intro > 0) { SPC.intro -= dt; m.x += (Math.max(90, SAFE_L + 90) - m.x) * dt * 3.5; m.vx = SPC.intro > .5 ? 200 : 0; updTrail(dt); return; } // entra voando
+  const j = pilot(), k = Math.min(1, dt * 9), mv = Math.hypot(j.x, j.y);
+  m.vx += (j.x * SPACE_V - m.vx) * k; m.vy += (j.y * SPACE_V - m.vy) * k;
+  // olha sempre pra onde está indo; atirando, olha pro chefe
+  const bs = SPC.boss && SPC.boss.st !== 'enter' ? (SPC.boss.x >= m.x ? 1 : -1) : m.face;
+  if (mv > .3) { m.dx = j.x / mv; m.dy = j.y / mv; if (Math.abs(j.x) > .25) m.face = Math.sign(j.x); } else if (m.dash <= 0) { m.face = bs; m.dx = m.face; m.dy = 0; }
   const wantDash = held2(bt.dash) || keys.Space || keys.KeyZ, wantBlast = held2(bt.blast) || keys.KeyX || keys.KeyJ;
-  m.dashCD -= dt; m.shotCD -= dt; m.inv -= dt;
-  if (wantDash && m.dashCD <= 0) { m.dash = .32; m.dashCD = .65; m.hitDash = false; sfx('spin'); if (!(mx || my)) { m.dx = 1; m.dy = 0; } }
-  if (m.dash > 0) { m.dash -= dt; m.x += m.dx * 430 * dt; m.y += m.dy * 430 * dt; if (Math.random() < .8) SPC.parts.push({ x: m.x - m.dx * 10, y: m.y + rnd(-6, 6), vx: -m.dx * 60, vy: 0, life: .3, col: '#fff8a0' }); }
-  if (wantBlast && m.shotCD <= 0 && SPC.fury > 6) { m.shotCD = .22; SPC.fury -= 3; SPC.shots.push({ x: m.x + 12, y: m.y, vx: 380, vy: 0, life: 1.4 }); sfx('shot'); }
-  m.x = clamp(m.x, 14, W - 20); m.y = clamp(m.y, 16, H - 16);
+  m.dashCD -= dt; m.shotCD -= dt; m.inv -= dt; m.aim -= dt;
+  if (wantDash && m.dashCD <= 0) { m.dash = .32; m.dashCD = .65; m.hitDash = false; sfx('dash'); }
+  if (m.dash > 0) { m.dash -= dt; if (Math.abs(m.dx) > .2) m.face = Math.sign(m.dx); m.x += m.dx * 430 * dt; m.y += m.dy * 430 * dt; if (Math.random() < .8) SPC.parts.push({ x: m.x - m.dx * 10, y: m.y + rnd(-6, 6), vx: -m.dx * 60, vy: 0, life: .3, col: '#fff8a0' }); }
+  else { m.x += m.vx * dt; m.y += m.vy * dt; }
+  if (wantBlast && m.shotCD <= 0 && m.dash <= 0 && SPC.fury > 6) { m.shotCD = .22; m.aim = .26; m.face = bs; SPC.fury -= 3; SPC.shots.push({ x: m.x + bs * 22, y: m.y - 4, vx: bs * 380, vy: 0, life: 1.4 }); sfx('shot'); }
+  updTrail(dt);
+  m.x = clamp(m.x, 14 + SAFE_L, W - 20); m.y = clamp(m.y, 16, H - 16);
   // a Fúria vai acabando (como os anéis nos jogos clássicos): pegue estrelas!
   SPC.fury -= 1.7 * dt;
   SPC.starT -= dt; if (SPC.starT <= 0) { SPC.starT = rnd(.5, 1.1); SPC.items.push({ x: W + 10, y: rnd(20, H - 20), vx: -rnd(70, 120), vy: 0 }); }
@@ -68,13 +68,16 @@ function updateSpace(dt) {
       if (b.laser) { b.laser.t -= dt; b.laser.a += b.laser.va * dt; if (b.laser.t <= 0) b.laser = null; else if (b.laser.t < b.laser.fire) { const a = b.laser.a, dx = m.x - b.x, dy = m.y - b.y, along = dx * Math.cos(a) + dy * Math.sin(a), perp = Math.abs(-dx * Math.sin(a) + dy * Math.cos(a)); if (along > 0 && perp < 9) spHurt(); } }
       if (b.stT <= 0 && b.st !== 'charge') spBossAttack(b);
     }
-    if (Math.abs(m.x - b.x) < b.w / 2 + 6 && Math.abs(m.y - b.y) < b.h / 2 + 6) { if (m.dash > 0 && !m.hitDash) { m.hitDash = true; spHitBoss(16, m.x + 8, m.y); m.dash = 0; m.x -= 30; } else if (m.dash <= 0) spHurt(); }
+    if (Math.abs(m.x - b.x) < b.w / 2 + 6 && Math.abs(m.y - b.y) < b.h / 2 + 6) { if (m.dash > 0 && !m.hitDash) { m.hitDash = true; spHitBoss(16, m.x + 8, m.y); m.dash = 0; m.vx = -m.dx * 260; m.vy = -m.dy * 260; m.inv = Math.max(m.inv, .35); } else if (m.dash <= 0) spHurt(); }
   }
   for (const s of SPC.shots) { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (SPC.boss && Math.abs(s.x - SPC.boss.x) < SPC.boss.w / 2 && Math.abs(s.y - SPC.boss.y) < SPC.boss.h / 2) { s.life = 0; spHitBoss(5, s.x, s.y); } }
   for (const s of SPC.eshots) { s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (s.home) { const a = Math.atan2(m.y - s.y, m.x - s.x), v = Math.hypot(s.vx, s.vy); s.vx += (Math.cos(a) * v - s.vx) * dt * 1.5; s.vy += (Math.sin(a) * v - s.vy) * dt * 1.5; } if (Math.hypot(s.x - m.x, s.y - m.y) < s.r + 6) { if (m.dash > 0) { s.life = 0; spBurst(s.x, s.y, '#fff', 4); } else { s.life = 0; spHurt(); } } }
-  SPC.shots = SPC.shots.filter(s => s.life > 0 && s.x < W + 20); SPC.eshots = SPC.eshots.filter(s => s.life > 0 && s.x > -20 && s.x < W + 20 && s.y > -20 && s.y < H + 20);
+  SPC.shots = SPC.shots.filter(s => s.life > 0 && s.x < W + 20 && s.x > -20); SPC.eshots = SPC.eshots.filter(s => s.life > 0 && s.x > -20 && s.x < W + 20 && s.y > -20 && s.y < H + 20);
   for (const p of SPC.parts) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; } SPC.parts = SPC.parts.filter(p => p.life > 0);
 }
+function updTrail(dt) { const m = SPC.me; SPC.trT -= dt; if (SPC.trT <= 0 && (m.dash > 0 || SPC.intro > 0)) { SPC.trT = .03; SPC.trail.push({ x: m.x, y: m.y, life: .2, im: spFrame(m, SPC.t), f: m.face }); } for (const q of SPC.trail) q.life -= dt; SPC.trail = SPC.trail.filter(q => q.life > 0); }
+// quadro certo pra cada ação: investida, tiro, planar, subir, descer ou parado
+function spFrame(m, t) { const S_ = SPR.boySuper, f = Math.floor(t * 10) % 2; return m.dash > 0 || SPC.intro > .4 ? S_.dash[f] : m.aim > 0 ? S_.shoot[m.aim > .14 ? 0 : 1] : Math.abs(m.vx) > 45 ? S_.glide[f] : m.vy < -50 ? S_.up[f] : m.vy > 50 ? S_.fall : S_.hover[f]; }
 function held2(c) { return touches.some(p => Math.hypot(p.x - c.x, p.y - c.y) < c.r * 1.35); }
 function spBossAttack(b) {
   const m = SPC.me, shoot = (a, v, r = 4, col = b.d.col, home = false) => SPC.eshots.push({ x: b.x - b.w * .3, y: b.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r, col, life: 5, home }), aim = Math.atan2(m.y - b.y, m.x - b.x + b.w * .3);
@@ -98,7 +101,7 @@ function spBossAttack(b) {
 function drawSpace() {
   const sh = SPC && SPC.shake > 0 ? rnd(-3, 3) : 0, t = SPC ? SPC.t : gt;
   bands(bx, ['#02020c', '#060418', '#0e0828', '#1a0c3a', '#24104a'], W, H);
-  bx.fillStyle = 'rgba(160,60,200,.12)'; for (let i = 0; i < 5; i++) { bx.beginPath(); bx.ellipse(((i * 160 - t * 6) % (W + 200) + W + 200) % (W + 200) - 100, 50 + i * 37, 90, 30, 0, 0, 7); bx.fill(); }
+  drawNeb(bx, '#8038b8', t * 14);
   drawPlanet(bx, ((W * .3 - t * 3) % (W + 120) + W + 120) % (W + 120) - 60, 170, 46, '#2a70d8', '#16409a');
   for (const [n, sp, c, len] of [[60, 40, '#6070a0', 1], [40, 120, '#c0c8ff', 3], [18, 320, '#ffffff', 10]]) for (let i = 0; i < n; i++) { const x = ((hash(i * 7 + sp) * 2000 - t * sp) % W + W) % W, y = Math.floor(hash(i * 13 + sp) * H); bx.fillStyle = c; bx.fillRect(Math.floor(x), y, len, 1); }
   if (!SPC) return;
@@ -112,12 +115,13 @@ function drawSpace() {
     if (b.fl > 0) { bx.globalAlpha = .5; bx.fillStyle = '#fff'; bx.fillRect(b.x - w / 2, b.y - h / 2, w, h); bx.globalAlpha = 1; }
   }
   for (const s of SPC.eshots) { R(bx, OUT, Math.round(s.x - s.r - 1), Math.round(s.y - s.r - 1), s.r * 2 + 2, s.r * 2 + 2); R(bx, s.col, Math.round(s.x - s.r), Math.round(s.y - s.r), s.r * 2, s.r * 2); R(bx, s.rock ? '#806048' : '#ffffff', Math.round(s.x - s.r / 2), Math.round(s.y - s.r / 2), Math.max(1, s.r / 2), Math.max(1, s.r / 2)); }
-  for (const s of SPC.shots) { R(bx, '#ffe040', Math.round(s.x - 6), Math.round(s.y - 2), 12, 4); R(bx, '#ffffff', Math.round(s.x - 2), Math.round(s.y - 1), 6, 2); }
+  for (const s of SPC.shots) novaShot(bx, s.x, s.y, s.vx < 0, t);
   const m = SPC.me;
   if (!SPC.fail && !(m.inv > 0 && Math.floor(t * 20) % 2)) {
-    const f = Math.floor(t * 14) % 2; bx.fillStyle = m.dash > 0 ? 'rgba(255,255,255,.5)' : f ? 'rgba(255,230,60,.35)' : 'rgba(255,255,200,.25)'; bx.beginPath(); bx.ellipse(m.x, m.y, 17 + f, 13 + f, 0, 0, 7); bx.fill();
-    drawSpr(bx, SPR.boySuper.fly, m.x - 21, m.y - 27);
-    if (Math.random() < .7) SPC.parts.push({ x: m.x - 14, y: m.y + rnd(-4, 6), vx: -120, vy: rnd(-10, 10), life: .25, col: Math.random() < .5 ? '#ffe040' : '#ffffff' });
+    for (const q of SPC.trail) { bx.globalAlpha = q.life * 2.2; drawSpr(bx, q.im, q.x - 20, q.y - 30, q.f < 0); } bx.globalAlpha = 1;
+    bx.save(); bx.translate(Math.round(m.x), Math.round(m.y)); bx.rotate(m.dash > 0 ? Math.atan2(m.dy, Math.abs(m.dx)) * m.face : clamp(m.vy / SPACE_V, -1, 1) * .3 * m.face * (Math.abs(m.vx) > 45 ? 1 : 0));
+    bx.globalAlpha = .75; bx.drawImage(AURA[Math.floor(t * 12) % 3], -32, -44); bx.globalAlpha = 1; drawSpr(bx, spFrame(m, t), -20, -30, m.face < 0); bx.restore();
+    if (Math.random() < .7) SPC.parts.push({ x: m.x - m.face * 14, y: m.y + rnd(-4, 8), vx: -m.face * 120, vy: rnd(-10, 10), life: .25, col: Math.random() < .5 ? '#ffe040' : '#ffffff' });
   }
   for (const p of SPC.parts) { bx.fillStyle = p.col; bx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }
   bx.restore();
@@ -134,7 +138,8 @@ function spaceUi() {
   if (btn(r - 22, 3, 22, 16, 'II', '#404860')) PAUSED = true;
   const b = SPC.boss; if (b && b.st !== 'enter') { txt(b.d.name, W / 2, 34, 8, b.d.col, 'center'); bar(W / 2 - 90, 40, 180, 5, b.hp / b.mhp, b.d.col); }
   if (SPC.banner && !SPC.fail) txt(SPC.banner.s, W / 2, 90, 16, SPC.banner.c, 'center');
-  if (SPC.t < 6 && !SPC.fail) txt('ARRASTE PRA VOAR · A = INVESTIDA · B = RAJADA · PEGUE ✦', W / 2, H - 70, 8, '#ffffff', 'center');
+  if (SPC.t < 6 && !SPC.fail) txt('JOYSTICK = VOAR · A = INVESTIDA · B = TIRO · PEGUE ✦', W / 2, 62, 8, '#ffffff', 'center');
+  if (!SPC.fail && !SPC.win && !PAUSED) drawStick();
   const bt = spBtn(), pad = (c, label, on, col) => { ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 7); ctx.fillStyle = `rgba(${col},${on ? .5 : .22})`; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = `rgba(${col},.75)`; ctx.stroke(); txt(label, c.x, c.y + 1, 8, '#fff', 'center'); };
   pad(bt.dash, 'A', held2(bt.dash), '255,230,60'); pad(bt.blast, 'B', held2(bt.blast), '255,120,120');
   if (SPC.fail) {

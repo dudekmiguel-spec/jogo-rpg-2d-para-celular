@@ -1,19 +1,19 @@
 'use strict';
-// ===== FASES DE NAVE (entre planetas) =====
+// ===== FASES DE NAVE (entre planetas): joystick com velocidade e aceleração limitadas =====
+const SHIP_V = 135;
 let SH = null;
 const ROCK = [art(20, 20, g => { ell(g, '#8a6a50', 10, 10, 10, 9); ell(g, '#b08a68', 8, 7, 5, 4); ell(g, '#5a4030', 13, 13, 3, 2); ell(g, '#5a4030', 5, 13, 2, 2); }),
               art(11, 11, g => { ell(g, '#8a6a50', 5.5, 5.5, 5.5, 5); ell(g, '#b08a68', 4, 4, 2, 2); ell(g, '#5a4030', 7, 7, 1.5, 1.5); })];
 const SHIP_EN = enemySprites(['#ff4060', '#ffa0b0', '#a01838', '#ffe040']);
 const SHIP_EN2 = enemySprites(['#40c0ff', '#a0e8ff', '#1860a0', '#ff40c0']);
 const STARS = Array.from({ length: 90 }, (_, i) => ({ x: hash(i) * 500, y: hash(i + 300) * H, l: i % 3 }));
-const NEB = art(160, 90, g => { for (let i = 0; i < 14; i++) { g.fillStyle = ['rgba(200,60,220,.5)', 'rgba(90,60,220,.5)', 'rgba(255,90,170,.45)'][i % 3]; g.beginPath(); g.ellipse(20 + hash(i) * 120, 15 + hash(i + 9) * 60, 18 + hash(i + 3) * 25, 10 + hash(i + 5) * 15, 0, 0, 7); g.fill(); } }, null);
 
 function shipStats() { const f = petFx(); return { mhp: 4 + Math.floor(S.armor / 2) + (f.hp ? 1 : 0), dmg: 1 + S.cannon * .5 + (S.lvl - 1) * .15, fx: f }; }
 function startShip(ni) {
   const nd = NODES[ni], st = shipStats();
-  SH = { ni, nd, t: 0, len: nd.len, st, ship: { x: 50, y: H / 2, w: 18, h: 10, hp: st.mhp, inv: 2, shotT: 0, lvl: 1, petT: 1 }, shots: [], eshots: [], ens: [], items: [], parts: [], texts: [],
-         spawnT: 2, r: mulberry(nd.seed), bossOut: false, done: false, dead: 0, bombs: 2, gems: 0, coins: 0, xp: 0, goldOut: false, drag: null, flash: 0, shake: 0 };
-  RESULT = null; PAUSED = false; BANNER = { t: 3.5, s: nd.name, sub: 'ARRASTE O DEDO PARA PILOTAR' };
+  SH = { ni, nd, t: 0, len: nd.len, st, ship: { x: 90, y: H / 2, vx: 0, vy: 0, w: 18, h: 10, hp: st.mhp, inv: 2, shotT: 0, lvl: 1, petT: 1 }, shots: [], eshots: [], ens: [], items: [], parts: [], texts: [],
+         spawnT: 2, r: mulberry(nd.seed), bossOut: false, done: false, dead: 0, bombs: 2, gems: 0, coins: 0, xp: 0, goldOut: false, flash: 0, shake: 0 };
+  RESULT = null; PAUSED = false; BANNER = { t: 3.5, s: nd.name, sub: 'USE O JOYSTICK PARA PILOTAR' };
   playMusic(nd.boss ? 'chefe' : 'espaco'); go('ship');
 }
 function shBurst(x, y, col, n = 12, sp = 120) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(20, sp); SH.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: rnd(.3, .7), col }); } }
@@ -55,13 +55,8 @@ function updateShip(dt) {
   for (const t of SH.texts) { t.life -= dt; t.y -= 20 * dt; } SH.texts = SH.texts.filter(t => t.life > 0);
   if (BANNER) { BANNER.t -= dt; if (BANNER.t <= 0) BANNER = null; }
   if (SH.dead > 0) { SH.dead -= dt; if (SH.dead <= 0) RESULT = { dead: true }; return; }
-  // pilotagem: teclado ou arrastar o dedo (movimento relativo)
-  const k = 170 * dt;
-  if (keys.ArrowLeft || keys.KeyA) s.x -= k; if (keys.ArrowRight || keys.KeyD) s.x += k;
-  if (keys.ArrowUp || keys.KeyW) s.y -= k; if (keys.ArrowDown || keys.KeyS) s.y += k;
-  const bb = bombBtn();
-  const t0 = touches.find(p => Math.hypot(p.x - bb.x, p.y - bb.y) > bb.r * 1.4 && !(p.x > W - SAFE_R - 30 && p.y < 48));
-  if (t0) { if (SH.drag && SH.drag.id === t0.id) { s.x += (t0.x - SH.drag.x) * 1.5; s.y += (t0.y - SH.drag.y) * 1.5; } SH.drag = { id: t0.id, x: t0.x, y: t0.y }; } else SH.drag = null;
+  const j = pilot(), k = Math.min(1, dt * 9), bb = bombBtn();
+  s.vx += (j.x * SHIP_V - s.vx) * k; s.vy += (j.y * SHIP_V - s.vy) * k; s.x += s.vx * dt; s.y += s.vy * dt;
   s.x = clamp(s.x, 8 + SAFE_L, W - 60); s.y = clamp(s.y, 16, H - 14);
   // tiro automático
   s.shotT -= dt; s.inv -= dt;
@@ -133,8 +128,8 @@ function drawShip() {
   const nd = SH.nd, t = SH.t, sx = SH.shake > 0 ? Math.round(rnd(-2, 2)) : 0;
   const p = nd.bg === 'ceu' ? clamp(t / (SH.len * .35), 0, 1) : 1;
   bx.fillStyle = nd.bg === 'nebula' ? '#120626' : nd.bg === 'rocha' ? '#0a0610' : '#04040e'; bx.fillRect(0, 0, W, H);
-  if (p < 1) { bx.globalAlpha = 1 - p; bands(bx, ['#3070d0', '#4a88e0', '#64a0ea', '#80b8f0', '#a0d0f8', '#c0e4ff'], W, H); for (let i = 0; i < 5; i++) { const x = Math.round(((i * 120 - t * 90) % (W + 80) + W + 80) % (W + 80)) - 40; R(bx, '#fff', x, 30 + i * 35, 40, 8); R(bx, '#fff', x + 8, 25 + i * 35, 22, 5); } bx.globalAlpha = 1; }
-  if (nd.bg === 'nebula') bx.drawImage(NEB, Math.round(W - ((t * 8) % (W + 200))), 40);
+  drawNeb(bx, { nebula: '#b040c8', rocha: '#a05838', ceu: '#3858c0' }[nd.bg], t * 9);
+  if (p < 1) { bx.globalAlpha = 1 - p; bands(bx, ['#3070d0', '#4a88e0', '#64a0ea', '#80b8f0', '#a0d0f8', '#c0e4ff'], W, H); const cl = skyClouds(); for (const [v, y] of [[40, 20], [110, 96]]) for (let x = -(t * v % 512); x < W; x += 512) bx.drawImage(cl, x, y); bx.globalAlpha = 1; }
   for (const s of STARS) { const sp = [15, 35, 70][s.l]; bx.fillStyle = s.l === 2 ? '#ffffff' : s.l ? '#a0a8d0' : '#606890'; bx.globalAlpha = p; bx.fillRect(Math.round(((s.x - t * sp) % W + W) % W), Math.round(s.y), s.l === 2 ? 2 : 1, 1); }
   bx.globalAlpha = 1;
   if (nd.bg === 'rocha') for (let i = 0; i < 4; i++) bx.drawImage(ROCK[i % 2], Math.round(((i * 150 - t * 10) % (W + 40) + W + 40) % (W + 40)) - 20, 30 + i * 45);
@@ -153,7 +148,7 @@ function drawShip() {
   const s = SH.ship;
   if (SH.dead <= 0 && !(s.inv > 0 && Math.floor(t * 20) % 2)) {
     const fl = Math.floor(t * 20) % 2; R(bx, '#ff8000', Math.round(s.x) - 6 - fl * 2, Math.round(s.y) + 5, 6 + fl * 2, 4); R(bx, '#ffe040', Math.round(s.x) - 3, Math.round(s.y) + 6, 3, 2);
-    bx.drawImage(SPR.ship, Math.round(s.x) - 2, Math.round(s.y) - 2);
+    bx.save(); bx.translate(Math.round(s.x) + 10, Math.round(s.y) + 5); bx.rotate(s.vy / SHIP_V * .22); bx.drawImage(SPR.ship, -12, -7); bx.restore();
     if (S.pet) drawSpr(bx, PET[S.pet].spr, s.x - 4, s.y - 12 + Math.sin(t * 4) * 2);
   }
   for (const b of SH.shots) { R(bx, b.col || '#80ffff', Math.round(b.x) - 3, Math.round(b.y) - 1, 6, 2); R(bx, '#fff', Math.round(b.x), Math.round(b.y) - 1, 2, 2); }
@@ -172,7 +167,7 @@ function shipUi() {
   if (!S.gold[SH.nd.gold]) txt('¤ PEÇA DOURADA ESCONDIDA', W / 2, 22, 8, '#c09030', 'center');
   const b = SH.ens.find(e => e.boss); if (b) bar(W / 2 - 90, 30, 180, 5, b.hp / b.mhp, '#ff2050');
   if (BANNER) { ctx.globalAlpha = Math.min(1, BANNER.t * 2); txt(BANNER.s, W / 2, 96, 16, BANNER.c || '#fff', 'center'); if (BANNER.sub) txt(BANNER.sub, W / 2, 116, 8, '#fff', 'center'); ctx.globalAlpha = 1; }
-  if (!RESULT && !PAUSED) { const bb = bombBtn(); ctx.beginPath(); ctx.arc(bb.x, bb.y, bb.r, 0, 7); ctx.fillStyle = SH.bombs ? 'rgba(255,90,90,.35)' : 'rgba(120,120,120,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.stroke(); txt('B×' + SH.bombs, bb.x, bb.y + 1, 8, '#fff', 'center'); }
+  if (!RESULT && !PAUSED) { drawStick(); const bb = bombBtn(); ctx.beginPath(); ctx.arc(bb.x, bb.y, bb.r, 0, 7); ctx.fillStyle = SH.bombs ? 'rgba(255,90,90,.35)' : 'rgba(120,120,120,.2)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 2; ctx.stroke(); txt('B×' + SH.bombs, bb.x, bb.y + 1, 8, '#fff', 'center'); }
   if (PAUSED) pauseUi(() => go('map'));
   if (RESULT) {
     ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, W, H);

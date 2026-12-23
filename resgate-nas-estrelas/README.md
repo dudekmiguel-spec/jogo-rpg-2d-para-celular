@@ -2,9 +2,11 @@
 
 Jogo de plataforma 2D em pixel art 16-bit com cores vibrantes, inspirado no visual dos clássicos de plataforma (arte própria, nada copiado). Tem fases de nave, mapa de mundo, batalhas de ritmo, gacha de robôs ajudantes, uma fase secreta no espaço e 4 finais. Funciona 100% offline.
 
-**Visual:** chão quadriculado, céu em degradê com pontilhado, fundo com parallax por linha (água e lava ondulando), placa de abertura de fase, placa de chegada que gira e mostra o rosto do Téo, tela de resultado com bônus de tempo e o pulo em bola.
+**Visual:** cada fase tem chão, plataformas, enfeites e fundo próprios: rua ao pôr do sol com toldos, ferro-velho com vigas de aço, planeta de doces, vulcões, cristais e a nave-mãe. O fundo tem três camadas com parallax. O mapa mostra uma miniatura de cada fase. Tudo é desenhado pelo próprio código, em `game/js/world.js`.
 
-**Personagens:** todos os humanos usam a mesma base de sprite (pixels grandes, contorno grosso, 40×50; a mãe é mais alta), com rosto e cabelo próprios. Andar com 8 quadros, corrida com 12, respiração e piscada no parado, bola giratória com 8 quadros e inimigos com 4 quadros cada. Nas fases a câmera fica mais perto (zoom de 1,25×), então os personagens aparecem bem maiores na tela.
+**Fases:** morros e rampas, loops, molas, placas de impulso e caminhos pelo alto. Correndo sem parar, o Téo ganha embalo. Os blocos de cada fase não se repetem.
+
+**Personagens:** todos os humanos usam a mesma base de sprite (pixels grandes, contorno grosso, 40×50; a mãe é mais alta), com rosto e cabelo próprios. O Téo tem quadros para andar, correr, frear, subir, cair, cambalhota (pulo duplo), golpe e transformação; a Supernova tem quadros próprios para flutuar, voar, subir, frear, atirar e dar a investida.
 
 ## História
 A mamãe e a irmã de Téo (Lia) foram raptadas pelos Glorps. Téo cata sucata na rua, monta uma nave na garagem, atravessa o espaço e enfrenta o Imperador Glorx, que o obriga a escolher: levar a mãe ou a irmã.
@@ -14,13 +16,13 @@ A mamãe e a irmã de Téo (Lia) foram raptadas pelos Glorps. Téo cata sucata n
 - **A**: pular (segure para pular mais alto)
 - **B**: golpe de chave inglesa
 - **★**: toque = giro (custa Fúria) · **segure** com Fúria cheia = **Forma Supernova** (só depois de liberar)
-- Nave: arraste o dedo para pilotar; o tiro é automático; o botão **B×** solta bomba
+- Nave: use o **joystick** no lado esquerdo da tela; o tiro é automático; o botão **B×** solta bomba
 - Teclado (PC): setas, Espaço, X, C (★)
 
 ## Forma Supernova (difícil de liberar)
 1. Vença os 4 cantores (MC Zeca, DJ Gloop, Brasa e Lumi) nas batalhas de ritmo. Aí aparece o **Téo Sombrio** (na Nave-Mãe e no **♪ PALCO**). **Vencer o Téo Sombrio libera a Supernova.**
 2. Encha a barra de **FÚRIA** batendo em inimigos.
-3. Segure **★**. Cabelo dourado, aura, pulo mais alto + pulo duplo, encostar já machuca e o ★ vira rajada de energia. A Fúria vai se esgotando.
+3. Segure **★** para se transformar. Na Supernova o Téo voa rente ao chão, pula mais alto, tem pulo duplo e machuca só de encostar. **B** = tiro de energia; **★** = investida que atravessa os inimigos. A Fúria vai se esgotando.
 - Bônus: com os **6 Fragmentos Estelares ✦** (um escondido em cada fase de plataforma) a Supernova fica **estável** e a Fúria acaba na metade da velocidade.
 
 ## Power-ups
@@ -40,7 +42,7 @@ Os efeitos com tempo aparecem embaixo do HUD com uma barrinha.
 
 ## Fase secreta no espaço
 Chegue à batalha final com a Supernova liberada e escolha **"RECUSAR!"**. O Imperador foge para o espaço e Téo vira Supernova e voa atrás dele, enfrentando 3 chefes seguidos: Garra MK-II, Cruzador Glorp e Glorx Titã.
-- Arraste o dedo para voar. **A** = investida (atravessa tiros e machuca). **B** = rajada (gasta Fúria).
+- Use o joystick para voar. **A** = investida (atravessa tiros e machuca). **B** = tiro (gasta Fúria).
 - A Fúria cai sem parar. Pegue as **estrelas ★** para recarregar; se ela zerar, a Supernova se apaga e você tenta de novo a partir do chefe atual.
 - Vença os três para ver o final verdadeiro.
 

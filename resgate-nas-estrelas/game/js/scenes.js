@@ -6,6 +6,7 @@ function centerMap() { mapX = clamp(NODES[mapSel].x - W / 2, 0, Math.max(0, 650 
 
 function spaceBg(t, c1 = '#05041a', c2 = '#1a0e40') {
   bands(bx, [c1, shade(c1, 6), shade(c2, -20), shade(c2, -10), c2], W, H);
+  drawNeb(bx, c2, t * 3);
   for (let i = 0; i < 80; i++) { if (hash(i + Math.floor(t * 3 + i * 7) * .13) < .08) continue; bx.fillStyle = i % 7 ? '#ffffff' : '#ffe080'; bx.fillRect(Math.floor(hash(i) * W), Math.floor(hash(i + 50) * H), 1, 1); }
 }
 function ground(g, col1, col2, y) { R(g, col1, 0, y, W, H - y); R(g, col2, 0, y, W, 2); }
@@ -45,7 +46,7 @@ function drawEndingPeople(who, t) {
 const SCENES = {
   title: {
     bg(dt) {
-      spaceBg(gt); drawPlanet(bx, W - 80, 150, 60, '#3a80e0', '#1a40a0'); R(bx, '#60c060', W - 120, 130, 30, 14); R(bx, '#60c060', W - 70, 160, 24, 18);
+      spaceBg(gt); drawPlanet(bx, W - 80, 150, 60, '#3a80e0', '#1a40a0');
       drawPlanet(bx, 70, 50, 16, '#ff70c0', '#c03c8a', '#ffd0f0');
       bx.drawImage(SPR.ufo, Math.round((gt * 50) % (W + 40)) - 20, 60 + Math.round(Math.sin(gt * 2) * 8));
       drawSpr(bx, SPR.boy.run[Math.floor(gt * 18) % 12], W / 2 - 20, 135); drawSpr(bx, SPR.ship, W / 2 + 30, 168);
@@ -54,7 +55,7 @@ const SCENES = {
       const y = 62 + Math.round(Math.sin(gt * 2) * 2);
       txt('RESGATE NAS', W / 2, y, 16, '#ffffff', 'center'); txt('ESTRELAS', W / 2, y + 26, 24, '#ffd040', 'center');
       if (Math.floor(gt * 2) % 2) txt('TOQUE PARA COMEÇAR', W / 2, 140, 8, '#ffffff', 'center');
-      txt('v2.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
+      txt('v3.0 OFFLINE', W - SAFE_R - 6, H - 8, 8, '#6870a0', 'right');
       if (taps.length || pressedKey('Enter') || pressedKey('Space')) { taps = []; sfx('click'); if (!S.intro) { CUT = { list: INTRO, i: 0, after: () => { S.intro = true; save(); go('map'); } }; go('cut'); } else go('map'); }
     }
   },
@@ -74,17 +75,16 @@ const SCENES = {
     bg() {
       spaceBg(gt, '#04031a', '#1c1048');
       bx.save(); bx.translate(-Math.round(mapX), 0);
-      drawPlanet(bx, 90, 140, 78, '#2a70d8', '#16409a'); R(bx, '#3aa040', 40, 110, 40, 20); R(bx, '#3aa040', 100, 150, 46, 26); R(bx, '#3aa040', 70, 180, 30, 14);
-      for (let i = 0; i < NODES.length - 1; i++) { const a = NODES[i], b = NODES[i + 1], n = 10; for (let k = 1; k < n; k++) { const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n - Math.sin(k / n * Math.PI) * 12; R(bx, S.cleared[a.id] ? '#ffe040' : '#5a5a80', Math.round(x) - 1, Math.round(y) - 1, 3, 3); } }
+      const M = mapArt();
+      drawPlanet(bx, 96, 152, 84, '#2a70d8', '#16409a'); bx.drawImage(M.belt, 288, 52);
+      for (let i = 0; i < NODES.length - 1; i++) { const a = NODES[i], b = NODES[i + 1], n = 11, on = S.cleared[a.id]; for (let k = 1; k < n; k++) { const x = Math.round(a.x + (b.x - a.x) * k / n), y = Math.round(a.y + (b.y - a.y) * k / n - Math.sin(k / n * Math.PI) * 12), hot = on && Math.floor(gt * 8) % n === k; R(bx, '#140c24', x - 2, y - 2, 5, 5); R(bx, hot ? '#ffffff' : on ? '#ffd040' : '#5a5a88', x - 1, y - 1, 3, 3); } }
       NODES.forEach((nd, i) => {
-        const un = unlocked(i), cl = S.cleared[nd.id], x = nd.x, y = nd.y;
-        if (nd.planet) drawPlanet(bx, x, y, 16, un ? nd.planet[0] : '#404050', un ? nd.planet[1] : '#282838');
-        else if (nd.type === 'ship') { R(bx, '#140c1c', x - 9, y - 9, 18, 18); R(bx, un ? '#3050c0' : '#303040', x - 8, y - 8, 16, 16); txt('★', x + 1, y + 1, 8, un ? '#ffe040' : '#606070', 'center', bx); }
-        else if (nd.id === 'nave') drawSpr(bx, SPR.ufo, x - 8, y - 5);
-        else { R(bx, '#140c1c', x - 9, y - 9, 18, 18); R(bx, un ? (nd.type === 'garage' ? '#e08020' : '#d03848') : '#303040', x - 8, y - 8, 16, 16); txt(nd.type === 'garage' ? '⚙' : '♥', x + 1, y + 1, 8, '#fff', 'center', bx); }
-        if (cl) txt('✔', x + 12, y - 12, 8, '#70ff90', 'center', bx);
+        const un = unlocked(i), cl = S.cleared[nd.id], x = nd.x, y = nd.y, im = M[nd.id];
+        if (i === mapSel) { bx.strokeStyle = Math.floor(gt * 4) % 2 ? '#ffffff' : '#ffe040'; bx.lineWidth = 2; bx.beginPath(); bx.ellipse(x, y + 12, im.width / 2 + 2, 7, 0, 0, 7); bx.stroke(); }
+        bx.drawImage(un ? im : dimmed(im), Math.round(x - im.width / 2), Math.round(y + 16 - im.height + (nd.type === 'ship' || nd.id === 'nave' ? Math.sin(gt * 2 + i) * 2 : 0)));
+        if (cl) txt('✔', x + 16, y + 8, 8, '#70ff90', 'center', bx);
         if (!un) txt('?', x + 1, y + 1, 8, '#9090a0', 'center', bx);
-        if (i === mapSel) { const bob = Math.round(Math.sin(gt * 4) * 2); if (S.ship) bx.drawImage(SPR.ship, x - 12, y - 30 + bob); else bx.drawImage(SPR.boy.idle, x - 20, y - 64 + bob); }
+        if (i === mapSel) { const bob = Math.round(Math.sin(gt * 4) * 2), top = y + 14 - im.height; if (S.ship) bx.drawImage(SPR.ship, x - 12, top - 14 + bob); else bx.drawImage(SPR.boy.idle, x - 20, top - 46 + bob); }
       });
       bx.restore();
     },
@@ -298,6 +298,28 @@ const SCENES = {
     }
   },
 };
+// miniaturas do mapa: cada parada mostra o cenário da própria fase
+let MAPA = null; const DIM = new Map();
+function dimmed(im) { if (!DIM.has(im)) { const [c, g] = mkCanvas(im.width, im.height); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,20,48,.78)'; g.fillRect(0, 0, c.width, c.height); DIM.set(im, c); } return DIM.get(im); }
+function mapArt() {
+  if (MAPA) return MAPA; const o = {};
+  // ilhota: pedaço do chão da fase com enfeites dela em cima
+  const isle = (key, n, list) => { const t = themeTiles(key), b = t.isle(n), h = 74, [c, g] = mkCanvas(Math.max(b.width, 60), h), X = (c.width - b.width) / 2 | 0; for (const [k, x, s = 1] of list) { const im = typeof k === 'number' ? t.props[k] : k; g.drawImage(im, X + x, h - b.height + 10 - Math.round(im.height * s), Math.round(im.width * s), Math.round(im.height * s)); } g.drawImage(b, X, h - b.height); return c; };
+  const casa = (w, h, x, ...a) => px(w, h, p => house(p, x, h - 2, ...a));
+  o.rua = isle('rua', 3, [[1, -2, .7], [casa(56, 60, 6, 40, 30, '#f8c070', '#c84050', 0), 8, .6], [0, 36, .6]]);
+  o.ferro = isle('ferro', 3, [[1, 2, .8], [5, 30, .7]]);
+  o.garagem = isle('rua', 3, [[px(60, 50, p => { house(p, 6, 48, 44, 26, '#a8b8d8', '#e08020', 1); p.rect(11, 29, 24, 19, '#5a6478'); for (let k = 0; k < 5; k++) p.rect(11, 30 + k * 4, 24, 1, '#98a4bc'); }), 0, .8]]);
+  o.jujuba = isle('jujuba', 3, [[0, -6, .7], [5, 14, .8], [3, 32, .8]]);
+  o.magma = isle('magma', 3, [[px(60, 48, p => { const r = ramp('#703048'); p.poly([[2, 48], [22, 8], [36, 8], [58, 48]], (X, Y) => dith(r, .8 - X / 62, X, Y)); p.rect(22, 6, 14, 4, '#ff8a20'); p.rect(24, 5, 10, 2, '#ffe070'); p.line(28, 10, 24, 34, '#ff7a18', 3); p.line(32, 10, 38, 26, '#ffb030', 2); }), -2, .9]]);
+  o.cristal = isle('cristal', 3, [[1, -4], [0, 12], [2, 34, .8]]);
+  const badge = (c, f) => px(44, 40, p => { p.puff([[22, 24, 17, 13]], ramp(c)); f(p); });
+  o.decolagem = px(50, 40, p => { p.puff([[14, 30, 10, 7], [26, 27, 12, 9], [38, 31, 10, 7]], [ '#7a90d0', '#a8bcec', '#dce8ff', '#ffffff']); p.poly([[25, 1], [33, 12], [33, 24], [17, 24], [17, 12]], (X, Y) => X < 22 ? '#ffffff' : X < 29 ? '#d8e0f0' : '#98a4c0'); p.poly([[25, 1], [31, 9], [19, 9]], '#f04048'); p.ell(25, 14, 3.5, 3.5, '#40c0f0'); p.poly([[17, 16], [11, 25], [17, 24]], '#f04048'); p.poly([[33, 16], [39, 25], [33, 24]], '#b02038'); p.rect(21, 24, 8, 4, '#ffb030'); p.rect(23, 26, 4, 5, '#ffe880'); });
+  o.asteroides = px(52, 40, p => { const r = ramp('#a87850'); for (const [x, y, q] of [[18, 24, 13], [38, 15, 9], [40, 32, 6], [8, 9, 5]]) { p.puff([[x, y, q, q * .9], [x + q * .3, y + q * .2, q * .8, q * .8]], r); p.ell(x - q * .2, y + q * .1, q * .25, q * .2, r[0]); p.ell(x + q * .4, y - q * .3, q * .18, q * .16, r[0]); } });
+  o.nebulosa = px(58, 40, p => { p.each(0, 0, 57, 39, (x, y) => { const dx = (x - 28) / 27, dy = (y - 20) / 17, d = Math.hypot(dx, dy); if (d > 1) return 0; const s = Math.sin(Math.atan2(dy, dx) * 2 + d * 7); return d < .2 ? '#ffffff' : s > -.1 - d * .2 ? dith(ramp(d < .5 ? '#ff80d0' : '#a050e0'), 1 - d * .8 + s * .2, x, y) : 0; }); }, null);
+  o.nave = px(84, 46, p => { const r = ramp('#8a94b8'), g = ramp('#50e080'); p.puff([[42, 16, 17, 14]], g); p.each(4, 16, 80, 34, (x, y) => ((x - 42) / 38) ** 2 + ((y - 25) / 8.5) ** 2 < 1 ? dith(r, .9 - (y - 17) / 18 - (x - 42) / 200, x, y) : 0); for (let k = 0; k < 7; k++) p.rect(12 + k * 9, 25, 4, 3, k % 2 ? '#ffe040' : '#ff40c0'); p.poly([[30, 32], [54, 32], [48, 41], [36, 41]], (X) => X < 40 ? r[3] : r[1]); p.rect(38, 41, 8, 2, '#c0ffd0'); });
+  o.belt = px(130, 80, p => { const r = ramp('#6a5048'); for (let i = 0; i < 26; i++) { const x = i * 5 + hash(i) * 6, y = 40 + Math.sin(i * .5) * 8 + (hash(i + 9) - .5) * 44, q = 1.5 + hash(i + 4) * 2.6; p.puff([[x, y, q]], r); } }, '#140c24');
+  return MAPA = o;
+}
 function enterNode(i) {
   const nd = NODES[i]; if (!unlocked(i)) return;
   if (nd.type === 'plat') startPlat(i); else if (nd.type === 'ship') startShip(i); else go('garage');
@@ -346,7 +368,10 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.imageSmoothingEnabled = false;
   const dX = Math.round(OX * DPR), dY = Math.round(OY * DPR), dW = Math.round(W * SC * DPR), dH = Math.round(H * SC * DPR);
-  if (SCENES[scene].zoom) { ctx.drawImage(bgc, dX, dY, dW, dH); ctx.drawImage(buf, 0, 0, VW, VH, dX, dY, dW, dH); }
+  if (SCENES[scene].zoom) { // na transformação a câmera chega perto do Téo
+    const o = P && P.trans, k = o ? 1 + .7 * clamp(o.t * 2, 0, 1) * clamp((TRANS_T - o.t) * 3, 0, 1) : 1, sw = VW / k, sh = VH / k, x = o ? clamp(P.x + 6 - L.cam - sw / 2, 0, VW - sw) : 0, y = o ? clamp(P.y + 8 - L.camY - sh / 2, 0, VH - sh) : 0;
+    for (const c of [bgc, buf]) ctx.drawImage(c, x, y, sw, sh, dX, dY, dW, dH);
+  }
   else ctx.drawImage(buf, dX, dY, dW, dH);
   ctx.setTransform(SC * DPR, 0, 0, SC * DPR, OX * DPR, OY * DPR);
   SCENES[scene].ui(dt);

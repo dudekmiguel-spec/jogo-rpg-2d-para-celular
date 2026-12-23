@@ -94,6 +94,7 @@ const HB_SKULL = ['...ssssss...', '.ssssssssss.', 'ssssssssssss', 'ssssssssssss'
 const HAIR = {
   teo: { ox: 2, rows: ['......h...h...', '.....hhh.hhh..', '...hhhHHhhhhh.', '.hhhhHHhhhhhhh', 'hhhhhhhhhhhhhh', '..hhhhhhhhh.h.', '.dhhhh........', 'ddhhh.........', '..dhh.........', '...d..........'] },
   super: { ox: 2, top: 1, rows: ['...h...h...h..', '..hH..hH..hh..', '..hHh.hHhhhh..', '..hHHhhHhhhhh.', 'hhhhHHhhhhhhhh', '.hhhhhhhhhhhhh', 'hhhhhhhhhhh.h.', '.dhhhh........', 'ddhhh.........', '..dhh.........', '..dd..........'] },
+  super2: { ox: 2, top: 2, rows: ['....h....h....', '..h.hh..hh..h.', '..hH.hH.hhh...', '...hHhhHhhhh..', 'h.hHHhhHhhhhh.', '.hhhHHhhhhhhhh', 'hhhhhhhhhhhhhh', '.hhhhhhhhhh.h.', 'hdhhhh........', '.dhhh.........', 'dhdh..........', '..d...........'] },
   lia: { ox: 2, rows: ['......hhhh....', '....hhHHhhhh..', '.pp.hhHhhhhhh.', 'hpphhhhhhhhhhh', 'hhhhhhhhhhhhhh', 'hhhhhhhhh.h.hh', '.hhhhhh.......', '.hhhhh........', '.hhhh.........', '..h...........'] },
   mom: { ox: 1, rows: ['.....hhhh....', '...hhHHhhhh..', '..hhHhhhhhhh.', '.hhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhhhhhhhhhh', 'hhhhhhh......', 'hhhhh........', 'hhhhh........', 'hhhh.........', 'hhhh.........', 'dhh..........', 'dd...........'] },
   zeca: { rows: ['....cccc....', '..ccCCcccc..', '.ccCcccccccc', '.cccccccccccbb', 'hhhhhhhhhh..', 'dhhhhh.h....', 'dhhh........', 'dhh.........', '.d..........'] },
@@ -154,20 +155,9 @@ function hbCanvas(col, W, H) {
   const [c, g] = mkCanvas(W, H); col.forEach((v, i) => { if (v) { g.fillStyle = v; g.fillRect(i % W, (i / W) | 0, 1, 1); } }); crisp(c, HB_OUT);
   const [o, g2] = mkCanvas(W * 2, H * 2); g2.imageSmoothingEnabled = false; g2.drawImage(c, 0, 0, W * 2, H * 2); return o;
 }
-// bola giratória do pulo, na mesma grade
-function hbBall(pal, a) {
-  const W = 20, H = 25, col = new Array(W * H).fill(null), cx = 9.5, cy = 15.5;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy); if (r > 6.2) continue;
-    const q = ((Math.atan2(dy, dx) - a) % 6.283 + 6.283) % 6.283, sec = Math.floor(q / 1.047);
-    let c = sec % 2 ? pal.hair : lit(pal.hair, 1.2); if (r > 5.2 && dx + dy > 0) c = drk(pal.hair, .9);
-    const fx = cx + Math.cos(a + .5) * 3.2, fy = cy + Math.sin(a + .5) * 3.2; if (Math.hypot(x - fx, y - fy) < 1.9) c = pal.skin;
-    const sx = cx + Math.cos(a + 3.6) * 3.6, sy = cy + Math.sin(a + 3.6) * 3.6; if (Math.hypot(x - sx, y - sy) < 1.5) c = pal.shoe;
-    col[y * W + x] = c;
-  }
-  col[11 * W + 7] = '#ffffff'; col[11 * W + 8] = '#ffffff';
-  return hbCanvas(col, W, H);
-}
+// cambalhota: a pose encolhida gira de 90 em 90 graus (pulo duplo)
+function hbSpin(img, k) { const [c, g] = mkCanvas(40, 50); g.translate(20, 27); g.rotate(k * Math.PI / 2); g.drawImage(img, -20, -30); return c; }
+function whiten(img) { const [c, g] = mkCanvas(img.width, img.height); g.drawImage(img, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fffde8'; g.fillRect(0, 0, c.width, c.height); return c; }
 // ciclos: andar (8 quadros) e correr (12 quadros, passada maior e braço dobrado)
 function walkPose(i, n = 8) {
   const ph = i / n * 6.283, s = Math.sin(ph), c = Math.cos(ph), up = v => v > .35 ? 1 : 0;
@@ -200,14 +190,27 @@ function buildKid(pal, look, what = 'all', H = 25) {
   o.npc = [mk(hbPose({ mic: true, fh: [12, 15] })), mk(hbPose({ mic: true, fh: [12, 15], b: 1 }))]; // parado no mundo, segurando o microfone sem cantar
   if (what === 'sing') return o;
   o.run = []; for (let i = 0; i < 12; i++) o.run.push(mk(runPose(i)));
-  o.ball = []; for (let i = 0; i < 8; i++) o.ball.push(hbBall(pal, i * .785));
-  o.fall = mk(hbPose({ fh: [13, 9], bh: [5, 10], ff: [11, 19], bf: [7, 20], mouth: 'o' }));
+  o.fall = mk(hbPose({ fh: [16, 11], bh: [2, 10], ff: [11, 19], bf: [7, 20], mouth: 'o' }));
   o.atk = mk(hbPose({ hx: 1, fh: [16, 14], bh: [6, 15], ff: [12, 20], bf: [6, 20], mouth: 'g' }));
   o.jatk = mk(hbPose({ hx: 1, fh: [16, 13], bh: [6, 14], ff: [12, 19], bf: [6, 19], mouth: 'g' }));
-  o.hurt = mk(hbPose({ hx: -1, fh: [14, 9], bh: [4, 10], ff: [11, 19], eyes: 'x', mouth: 'o' }));
-  o.fly = mk(hbPose({ hx: 1, fh: [17, 9], bh: [12, 11], ff: [5, 20], bf: [3, 19], mouth: 'g' }));
+  o.hurt = mk(hbPose({ hx: -1, fh: [16, 11], bh: [2, 10], ff: [11, 19], eyes: 'x', mouth: 'o' }));
+  o.jump = mk(hbPose({ fh: [16, 12], bh: [3, 13], ff: [12, 17], bf: [6, 20], mouth: 'g' }));
+  o.air = mk(hbPose({ fh: [15, 14], bh: [3, 12], ff: [12, 17], bf: [7, 18] }));
+  o.skid = mk(hbPose({ hx: -1, b: 1, fh: [14, 12], bh: [3, 11], ff: [14, 20], bf: [9, 20], mouth: 'o' }));
+  const tuck = mk(hbPose({ b: 3, fh: [13, 15], bh: [9, 15], ff: [12, 18], bf: [9, 18], eyes: 'c' })); o.flip = [0, 1, 2, 3].map(k => hbSpin(tuck, k));
+  // quadros da Supernova; o cabelo de fogo alterna em dois desenhos
+  const l2 = HAIR[look.hair + '2'] ? { ...look, hair: look.hair + '2' } : look, two = (p, q) => [hbDraw(pal, look, hbPose(p), H), hbDraw(pal, l2, hbPose({ ...p, ...q }), H)];
+  o.charge = two({ b: 2, fh: [14, 16], bh: [4, 16], ff: [13, 20], bf: [4, 20], eyes: 'c', mouth: 'g' }, { fh: [14, 15], bh: [4, 15] });
+  o.burst = two({ fh: [17, 7], bh: [1, 7], ff: [12, 20], bf: [5, 19], hy: -1, mouth: 'o' }, { fh: [17, 6], bh: [1, 6] });
+  o.hover = two({ fh: [13, 16], bh: [5, 16], ff: [10, 20], bf: [6, 19] }, { fh: [14, 15], bh: [4, 15] });
+  o.glide = two({ hx: 2, b: 1, fh: [15, 16], bh: [2, 14], ff: [1, 18], bf: [0, 15], mouth: 'g' }, { ff: [1, 17], bf: [0, 16], bh: [2, 15] });
+  o.dash = two({ hx: 2, b: 2, fh: [18, 13], bh: [15, 15], ff: [0, 17], bf: [0, 15], mouth: 'g' }, { ff: [0, 18], bf: [1, 14] });
+  o.up = two({ fh: [17, 5], bh: [4, 16], ff: [8, 20], bf: [5, 19], mouth: 'g' }, { bh: [4, 17] });
+  o.shoot = [mk(hbPose({ hx: 1, fh: [18, 13], bh: [4, 15], ff: [13, 19], bf: [5, 20], mouth: 'o' })), mk(hbPose({ hx: -1, fh: [16, 12], bh: [4, 14], ff: [12, 19], bf: [5, 20], mouth: 'g' }))];
+  o.back = mk(hbPose({ hx: -1, fh: [16, 13], bh: [2, 11], ff: [14, 19], bf: [11, 20], mouth: 'g' }));
+  o.white = whiten(o.burst[0]);
   o.win = mk(hbPose({ fh: [13, 7], eyes: 'c', mouth: 'g' }));
-  o.r1 = o.run[1]; o.r2 = o.run[4]; o.r3 = o.run[7]; o.jump = o.ball[0];
+  o.r1 = o.run[1]; o.r2 = o.run[4]; o.r3 = o.run[7];
   return o;
 }
 // mamãe: mesma base, só com pernas mais compridas (grade 20x30, pé no y 58)
@@ -260,138 +263,6 @@ function enemyArt(col) {
   return o;
 }
 
-// ---------- MUNDOS (estilo 16-bit vibrante: xadrez com relevo, várias camadas de fundo) ----------
-const THEMES = {
-  rua: { sky: ['#3a1a78', '#6a2a9a', '#b03c98', '#f0608a', '#ff9a6a', '#ffd070'], en: ['#a08ab8', '#d8c8f0', '#605070', '#ffe040'], drone: ['#50e060', '#b0ff90', '#287028', '#ff40c0'], walker: 'rat', music: 'rua',
-    top: '#d8d8ea', topEdge: '#ffe040', fillA: '#e05840', fillB: '#c84434', mortar: '#7a2838', block: '#3a90f0', plat: '#ffb030', edge: '#2a1030' },
-  ferro: { sky: ['#1a50b0', '#2a78e0', '#50a8ff', '#90d0ff', '#d0f0ff', '#fff0c0'], en: ['#c08a50', '#f0c890', '#6a4020', '#ffe040'], drone: ['#50e060', '#b0ff90', '#287028', '#ff40c0'], walker: 'rat', music: 'rua',
-    top: '#58c838', topEdge: '#a0f060', fillA: '#c87838', fillB: '#a85a28', mortar: '#6a3418', block: '#a0aac0', plat: '#e06030', edge: '#2a1408' },
-  jujuba: { sky: ['#30a8ff', '#50c0ff', '#78d8ff', '#a0e8ff', '#c8f4ff', '#f0fcff'], en: ['#90f040', '#d0ff90', '#409020', '#ff40c0'], drone: ['#ff9020', '#ffd070', '#b04a00', '#40e0ff'], walker: 'blob', music: 'planeta',
-    top: '#ff5ab0', topEdge: '#ffd0f0', fillA: '#ffffff', fillB: '#ff7ac0', mortar: '#d03c90', block: '#9a50ff', plat: '#ffc040', edge: '#5a1040', water: ['#ff9ad8', '#ff70c0', '#e050a8', '#c03890'] },
-  magma: { sky: ['#1a0010', '#3a0618', '#600c1a', '#901a18', '#c03a14', '#f07020'], en: ['#ff8030', '#ffc870', '#a03010', '#ffff60'], drone: ['#c8c8e0', '#ffffff', '#606070', '#ff3030'], walker: 'blob', music: 'planeta',
-    top: '#5a3a5a', topEdge: '#ff9020', fillA: '#3a2440', fillB: '#2c1a32', mortar: '#ff5a10', block: '#7a5a70', plat: '#9a6a80', edge: '#100410', water: ['#ffe040', '#ffa020', '#ff6010', '#d83010'] },
-  cristal: { sky: ['#08061e', '#120c3a', '#1e1456', '#2e1c72', '#44248e', '#5c30a8'], en: ['#40f0f0', '#c0ffff', '#1a8090', '#ff60ff'], drone: ['#ff60c8', '#ffb0e0', '#a02070', '#60ffff'], walker: 'blob', music: 'planeta',
-    top: '#40e8f0', topEdge: '#e0ffff', fillA: '#3a2470', fillB: '#2c1a58', mortar: '#a060ff', block: '#9050f0', plat: '#40c8e0', edge: '#0a0420' },
-  nave: { sky: ['#04050e', '#080c1c', '#0e1428', '#141c36', '#1a2444', '#202c52'], en: ['#60e040', '#b0ff90', '#2a7020', '#ff40c0'], drone: ['#b0b8d0', '#ffffff', '#505870', '#60ff90'], walker: 'blob', music: 'chefe',
-    top: '#b0b8d0', topEdge: '#40ff90', fillA: '#5a6480', fillB: '#4a5270', mortar: '#2a3048', block: '#8a50e0', plat: '#40ff90', edge: '#080a18' },
-};
-function makeTiles(th, key) {
-  const t = {}, P = (g, c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
-  const fill = (g, base, v) => {
-    P(g, base, 0, 0, 16, 16);
-    if (key === 'rua') { // tijolos
-      for (let y = 0; y < 16; y += 4) { P(g, th.mortar, 0, y + 3, 16, 1); const off = (y / 4 + v) % 2 ? 4 : 0; for (let x = off; x < 16; x += 8) P(g, th.mortar, x + 7, y, 1, 3); P(g, lit(base), 0, y, 16, 1); }
-    } else if (key === 'ferro') { P(g, lit(base), 0, 0, 16, 1); P(g, lit(base), 0, 0, 1, 16); P(g, drk(base), 15, 0, 1, 16); P(g, drk(base), 0, 15, 16, 1); P(g, drk(base, 1.5), 3, 3, 2, 2); P(g, lit(base, 1.5), 11, 10, 2, 1); P(g, '#a0a8b8', 6 + v * 4, 8, 2, 2); }
-    else if (key === 'jujuba') { P(g, lit(base, .6), 0, 0, 16, 2); P(g, lit(base, .6), 0, 0, 2, 16); P(g, drk(base, .6), 14, 0, 2, 16); P(g, drk(base, .6), 0, 14, 16, 2); if (v) P(g, '#ffffff', 4, 4, 2, 2); }
-    else if (key === 'magma') { P(g, lit(base), 0, 0, 16, 1); P(g, drk(base), 0, 15, 16, 1); for (let x = 0; x < 16; x++) { const y = Math.round(8 + Math.sin((x + v * 8) * .7) * 3); P(g, th.mortar, x, y); if (x % 3 === 0) P(g, '#ffd040', x, y); } }
-    else if (key === 'cristal') { P(g, lit(base), 0, 0, 16, 1); P(g, drk(base), 0, 15, 16, 1); g.fillStyle = v ? '#60e8ff' : '#b080ff'; g.beginPath(); g.moveTo(4, 13); g.lineTo(7, 4); g.lineTo(10, 13); g.fill(); P(g, '#ffffff', 6, 7, 1, 4); }
-    else if (key === 'nave') { P(g, lit(base), 0, 0, 16, 1); P(g, lit(base), 0, 0, 1, 16); P(g, drk(base), 15, 0, 1, 16); P(g, drk(base), 0, 15, 16, 1); for (const [x, y] of [[2, 2], [13, 2], [2, 13], [13, 13]]) P(g, '#c8d0e8', x, y); if (v) P(g, '#40ff90', 5, 7, 6, 2); }
-  };
-  t.fill = [0, 1].map(v => { const [c, g] = mkCanvas(16, 16); fill(g, v ? th.fillB : th.fillA, v); return c; });
-  t.top = [0, 1].map(v => {
-    const [c, g] = mkCanvas(16, 16); fill(g, v ? th.fillB : th.fillA, v); const T0 = th.top;
-    if (key === 'rua') { P(g, T0, 0, 0, 16, 6); P(g, '#ffffff', 0, 0, 16, 1); P(g, drk(T0), 0, 5, 16, 1); P(g, drk(T0), 7, 1, 1, 4); P(g, th.topEdge, 0, 6, 16, 1); P(g, drk(th.topEdge), 0, 7, 16, 1); }
-    else if (key === 'ferro' || key === 'jujuba') { // grama/cobertura que escorre
-      for (let x = 0; x < 16; x++) { const d = 4 + Math.round(Math.abs(Math.sin((x + v * 16) * .55)) * 3); P(g, T0, x, 0, 1, d); P(g, drk(T0), x, d, 1, 1); P(g, th.edge, x, d + 1, 1, 1); }
-      P(g, th.topEdge, 0, 0, 16, 1); P(g, lit(T0), 0, 1, 16, 1);
-      if (key === 'ferro') for (const x of [2, 7, 12]) P(g, th.topEdge, x, -0, 1, 1), P(g, lit(T0), x + 1, 2, 1, 1); else ['#40e0ff', '#ffe040', '#80ff60', '#ffffff'].forEach((cc, i) => P(g, cc, 2 + i * 4 + v, 2 + (i % 2), 2, 1));
-    }
-    else if (key === 'magma') { P(g, T0, 0, 0, 16, 5); P(g, lit(T0), 0, 0, 16, 1); P(g, th.topEdge, 0, 5, 16, 1); P(g, '#ffe060', 2 + v * 6, 5, 4, 1); P(g, drk(T0, 1.5), 0, 6, 16, 1); }
-    else if (key === 'cristal') { for (let x = 0; x < 16; x++) { const h = 3 + Math.round(Math.abs(Math.sin((x + v * 5) * 1.3)) * 3); P(g, T0, x, 0, 1, h); P(g, th.topEdge, x, 0, 1, 1); P(g, drk(T0), x, h, 1, 1); } }
-    else if (key === 'nave') { P(g, T0, 0, 0, 16, 4); P(g, '#ffffff', 0, 0, 16, 1); P(g, th.topEdge, 0, 4, 16, 2); P(g, lit(th.topEdge), 0, 4, 16, 1); P(g, drk(T0), 0, 6, 16, 1); }
-    return c;
-  });
-  t.block = art(14, 14, g => { const b = th.block; R(g, b, 0, 0, 14, 14); R(g, lit(b, 1.4), 0, 0, 14, 2); R(g, lit(b, 1.4), 0, 0, 2, 14); R(g, drk(b, 1.3), 12, 0, 2, 14); R(g, drk(b, 1.3), 0, 12, 14, 2); R(g, lit(b, 2.2), 1, 1, 2, 1); R(g, drk(b), 4, 4, 6, 6); R(g, b, 5, 5, 4, 4); });
-  t.plat = art(16, 6, g => { const b = th.plat; R(g, b, 0, 0, 16, 6); R(g, lit(b, 1.5), 0, 0, 16, 1); R(g, lit(b), 0, 1, 16, 1); R(g, drk(b), 0, 4, 16, 1); R(g, drk(b, 1.8), 0, 5, 16, 1); R(g, drk(b), 7, 1, 1, 3); R(g, lit(b, 2), 2, 2, 2, 1); }, null);
-  t.spike = art(16, 11, g => { for (let k = 0; k < 2; k++) { const x = k * 8; g.fillStyle = '#e8eefa'; g.beginPath(); g.moveTo(x, 11); g.lineTo(x + 4, 0); g.lineTo(x + 8, 11); g.fill(); g.fillStyle = '#9aa4c0'; g.beginPath(); g.moveTo(x + 4, 0); g.lineTo(x + 8, 11); g.lineTo(x + 5, 11); g.fill(); R(g, '#ffffff', x + 3, 3, 1, 6); } });
-  return t;
-}
-// céu com degradê "pontilhado" (transições de faixa com xadrez de pixels)
-function skyTile(cols) {
-  const [c, g] = mkCanvas(4, H), bh = H / cols.length;
-  for (let y = 0; y < H; y++) { const f = y / bh, i = Math.floor(f), fr = f - i; for (let x = 0; x < 4; x++) { const nxt = cols[Math.min(cols.length - 1, i + 1)], dith = fr > .75 ? ((x + y) % 2 === 0) : fr > .88 ? true : false; g.fillStyle = dith ? nxt : cols[i]; g.fillRect(x, y, 1, 1); } }
-  return c;
-}
-function cloudLayer(c1, seed, y0 = 30) {
-  const [c, g] = mkCanvas(512, 120), r = mulberry(seed);
-  for (let i = 0; i < 7; i++) {
-    const cx = i * 74 + r() * 30, cy = y0 + r() * 40, n = 4 + Math.floor(r() * 3), puffs = [];
-    for (let k = 0; k < n; k++) puffs.push(SE(cx + (k - n / 2) * 9 + r() * 4, cy - Math.sin(k / (n - 1) * 3.14) * 7, 8 + r() * 5, 6 + r() * 3));
-    const s = SU(...puffs, SR(cx - n * 5, cy - 2, n * 10, 6)); const wrap = dx => SM(s, dx, 0);
-    for (const dx of [0, -512, 512]) { pf(g, drk(c1, .6), SM(wrap(dx), 1, 2)); pf(g, c1, wrap(dx)); pf(g, '#ffffff', SD(wrap(dx), SM(wrap(dx), 0, 2))); pf(g, drk(c1, .5), SI(wrap(dx), SR(-600, cy + 2, 1700, 3))); }
-  }
-  return c;
-}
-function makeBg(key, th) {
-  const L_ = [], r = mulberry(key.length * 99 + 7), mk = () => mkCanvas(512, H), wrap = (fn) => { fn(0); fn(-512); fn(512); };
-  const hills = (g, base, amp, col, n, n2, stripes) => { for (let x = 0; x < 512; x++) { const y = Math.round(base - Math.abs(Math.sin(x / 512 * Math.PI * n)) * amp - Math.sin(x / 512 * Math.PI * 2 * n2) * amp * .18); g.fillStyle = col; g.fillRect(x, y, 1, H - y); g.fillStyle = lit(col, 1.2); g.fillRect(x, y, 1, 2); if (stripes) for (let yy = y + 6; yy < H; yy += 8) { g.fillStyle = drk(col, .5); g.fillRect(x, yy + ((x >> 3) % 2), 1, 2); } } };
-  const sky = skyTile(th.sky); let deco = {}, water = null;
-  if (key === 'rua') {
-    deco = { sun: ['#ffe890', '#ff9a50', 90, 118, 30, true] };
-    L_.push([cloudLayer('#ffb8c8', 3, 26), .06, 0, 'drift']);
-    const [f, fg] = mk(); for (let i = 0; i < 20; i++) { const x = Math.floor(r() * 512), w = 18 + Math.floor(r() * 24), h = 46 + Math.floor(r() * 70); wrap(dx => { R(fg, '#3a1a5a', x + dx, H - 40 - h, w, h + 40); R(fg, '#4e2a78', x + dx, H - 40 - h, 2, h + 40); for (let wy = H - 36 - h; wy < H - 48; wy += 7) for (let wx = x + dx + 4; wx < x + dx + w - 3; wx += 5) if (hash(wx * 3 + wy) > .5) R(fg, hash(wx + wy) > .7 ? '#ffe880' : '#ff9a60', wx, wy, 2, 3); }); }
-    L_.push([f, .15, 0]);
-    const [m, mg] = mk(); for (let i = 0; i < 7; i++) { const x = i * 73 + 10, c = ['#ff6a6a', '#5ac0ff', '#ffd040', '#70e070', '#ff8ad0'][i % 5]; wrap(dx => { const X = x + dx;
-      R(mg, OUT, X - 1, H - 95, 48, 45); R(mg, c, X, H - 94, 46, 44); R(mg, lit(c), X, H - 94, 46, 2); R(mg, drk(c), X + 40, H - 94, 6, 44);
-      mg.fillStyle = OUT; mg.beginPath(); mg.moveTo(X - 6, H - 93); mg.lineTo(X + 23, H - 116); mg.lineTo(X + 52, H - 93); mg.fill(); mg.fillStyle = '#c02848'; mg.beginPath(); mg.moveTo(X - 3, H - 94); mg.lineTo(X + 23, H - 113); mg.lineTo(X + 49, H - 94); mg.fill();
-      R(mg, '#fff8c0', X + 7, H - 84, 10, 10); R(mg, '#fff8c0', X + 28, H - 84, 10, 10); R(mg, OUT, X + 12, H - 84, 1, 10); R(mg, '#7a3a1a', X + 19, H - 70, 8, 20); R(mg, '#505070', X + 60, H - 126, 2, 76); R(mg, '#fff090', X + 56, H - 130, 10, 4); }); }
-    L_.push([m, .4, 0]);
-  } else if (key === 'ferro') {
-    deco = { sun: ['#fffbe0', '#ffe080', 400, 40, 16] };
-    L_.push([cloudLayer('#ffffff', 5, 20), .05, 0, 'drift']);
-    const [f, fg] = mk(); hills(fg, H - 66, 46, '#5a70c0', 3, 7, true); L_.push([f, .12, 0]);
-    const [m, mg] = mk(); hills(mg, H - 56, 26, '#8a5a3a', 5, 11);
-    for (let i = 0; i < 10; i++) { const x = i * 52, c = ['#ff4a4a', '#30c8c0', '#ffd030', '#6a7aff', '#ff8020'][i % 5], yy = H - 74 - (i % 3) * 12; wrap(dx => { const X = x + dx; R(mg, OUT, X - 1, yy - 11, 42, 26); R(mg, c, X, yy, 40, 14); R(mg, lit(c), X, yy, 40, 2); R(mg, drk(c), X + 6, yy - 10, 26, 10); R(mg, '#a0e8ff', X + 9, yy - 8, 8, 6); R(mg, OUT, X + 5, yy + 12, 8, 7); R(mg, OUT, X + 27, yy + 12, 8, 7); }); }
-    for (let i = 0; i < 2; i++) { const x = 90 + i * 256; wrap(dx => { R(mg, '#ffb020', x + dx, H - 190, 4, 130); R(mg, '#ffb020', x + dx, H - 190, 70, 4); R(mg, OUT, x + dx + 66, H - 186, 1, 34); R(mg, '#808aa0', x + dx + 58, H - 152, 17, 7); }); }
-    L_.push([m, .35, 0]);
-  } else if (key === 'jujuba') {
-    deco = {};
-    L_.push([cloudLayer('#ffffff', 9, 24), .05, 0, 'drift']);
-    const [f, fg] = mk(); hills(fg, H - 76, 64, '#b080ff', 2, 4, true); hills(fg, H - 58, 40, '#ff8ad8', 3, 6, true); L_.push([f, .12, 0]);
-    const [m, mg] = mk(); for (let i = 0; i < 9; i++) { const x = i * 57 + 20, c = ['#ff4040', '#ffd020', '#40d0ff', '#a050ff'][i % 4]; wrap(dx => { const X = x + dx; R(mg, OUT, X + 8, H - 92, 5, 52); R(mg, '#fff0f8', X + 9, H - 92, 3, 52);
-      pf(mg, OUT, SE(X + 10, H - 100, 13, 13)); pf(mg, c, SE(X + 10, H - 100, 12, 12)); pf(mg, '#ffffff', SE(X + 10, H - 100, 8, 8)); pf(mg, c, SE(X + 10, H - 100, 4.5, 4.5)); pf(mg, '#ffffff', SE(X + 6, H - 106, 2, 1.5)); }); }
-    L_.push([m, .32, 0]); water = { y: H - 46, cols: th.water };
-  } else if (key === 'magma') {
-    deco = { sun: ['#ffe070', '#ff8030', 270, 46, 16], embers: true };
-    const [f, fg] = mk(); for (let i = 0; i < 4; i++) { const x = i * 128 + 30; wrap(dx => { const X = x + dx; fg.fillStyle = '#4a1430'; fg.beginPath(); fg.moveTo(X - 74, H - 40); fg.lineTo(X - 12, H - 156); fg.lineTo(X + 12, H - 156); fg.lineTo(X + 74, H - 40); fg.fill(); fg.fillStyle = '#5e1c3c'; fg.beginPath(); fg.moveTo(X - 12, H - 156); fg.lineTo(X - 40, H - 40); fg.lineTo(X - 74, H - 40); fg.fill(); R(fg, '#ff6010', X - 10, H - 158, 20, 4); R(fg, '#ffd040', X - 6, H - 160, 12, 2); R(fg, '#ff6010', X - 2, H - 156, 4, 60); R(fg, '#ffb030', X - 1, H - 156, 1, 50); }); }
-    L_.push([f, .12, 0]);
-    const [m, mg] = mk(); hills(mg, H - 50, 30, '#2a0e22', 4, 9); for (let i = 0; i < 6; i++) { const x = i * 85 + 40; wrap(dx => { R(mg, '#ff5010', x + dx, H - 108, 8, 70); R(mg, '#ffc030', x + dx + 2, H - 108, 3, 70); }); }
-    L_.push([m, .3, 0]); water = { y: H - 40, cols: th.water };
-  } else if (key === 'cristal') {
-    deco = { stars: true, planet: ['#ff90c8', '#c04088', 96, 52, 24, '#ffd0f0'], aurora: true };
-    const [f, fg] = mk(); for (let i = 0; i < 8; i++) { const x = i * 64 + 10, h = 60 + (i * 37) % 70; wrap(dx => { const X = x + dx; fg.fillStyle = '#3a2078'; fg.beginPath(); fg.moveTo(X, H - 40); fg.lineTo(X + 12, H - 40 - h); fg.lineTo(X + 24, H - 40); fg.fill(); fg.fillStyle = '#5a38b0'; fg.beginPath(); fg.moveTo(X + 12, H - 40 - h); fg.lineTo(X, H - 40); fg.lineTo(X + 8, H - 40); fg.fill(); }); }
-    L_.push([f, .12, 0]);
-    const [m, mg] = mk(); for (let i = 0; i < 7; i++) { const x = i * 73 + 30, h = 40 + (i * 53) % 50, c = i % 2 ? '#60f0ff' : '#c070ff'; wrap(dx => { const X = x + dx; mg.fillStyle = OUT; mg.beginPath(); mg.moveTo(X - 1, H - 39); mg.lineTo(X + 8, H - 42 - h); mg.lineTo(X + 17, H - 39); mg.fill(); mg.fillStyle = c; mg.beginPath(); mg.moveTo(X, H - 40); mg.lineTo(X + 8, H - 40 - h); mg.lineTo(X + 16, H - 40); mg.fill(); mg.fillStyle = drk(c); mg.beginPath(); mg.moveTo(X + 8, H - 40 - h); mg.lineTo(X + 16, H - 40); mg.lineTo(X + 10, H - 40); mg.fill(); R(mg, '#ffffff', X + 6, H - 30 - h, 1, h - 16); }); }
-    L_.push([m, .3, 0]);
-  } else if (key === 'nave') {
-    deco = { stars: true };
-    const [f, fg] = mk(); for (let i = 0; i < 8; i++) { const x = i * 64; wrap(dx => { const X = x + dx; R(fg, '#1a2444', X, 0, 60, H); R(fg, '#283458', X, 0, 2, H); R(fg, '#000010', X + 10, 40, 40, 50); R(fg, '#3a4a70', X + 8, 38, 44, 2); R(fg, '#40ff90', X + 2, 120, 56, 2); R(fg, '#26304e', X + 28, 100, 4, H); }); }
-    L_.push([f, .15, 0]);
-    const [m, mg] = mk(); for (let i = 0; i < 8; i++) { const x = i * 64 + 20; wrap(dx => { const X = x + dx; R(mg, OUT, X - 1, H - 111, 26, 72); R(mg, '#34406a', X, H - 110, 24, 70); R(mg, '#4a5888', X, H - 110, 24, 2); R(mg, (i % 2 ? '#ff40c0' : '#40ff90'), X + 4, H - 104, 4, 4); R(mg, '#60c0ff', X + 12, H - 104, 8, 2); R(mg, '#20284a', X + 18, H - 108, 6, 68); }); }
-    L_.push([m, .32, 0]);
-  }
-  for (const l of L_) crisp(l[0], null);
-  // textura da água/lava (linhas com brilho que tremem)
-  if (water) { const [wc, wg] = mkCanvas(512, H - water.y); for (let y = 0; y < H - water.y; y++) { const c = water.cols[Math.min(water.cols.length - 1, Math.floor(y / (H - water.y) * water.cols.length))]; R(wg, c, 0, y, 512, 1); for (let x = 0; x < 512; x += 1) if (hash(x * 7 + y * 131) > .93) R(wg, y < 3 ? '#ffffff' : lit(c, 1.5), x, y, 3 + (y >> 2), 1); } water.tex = wc; }
-  return { sky, layers: L_, deco, water };
-}
-function drawBg(B, cam, camY, t, g = g) {
-  for (let x = 0; x < W; x += 4) g.drawImage(B.sky, x, 0);
-  const d = B.deco || {};
-  if (d.stars) for (let i = 0; i < 80; i++) { if (hash(i * 3.1 + Math.floor(t * 2 + i)) < .1) continue; g.fillStyle = i % 9 ? '#ffffff' : '#ffe080'; g.fillRect(Math.floor(((hash(i) * 1000 - cam * .04) % W + W) % W), Math.floor(hash(i + 7) * 150), i % 13 ? 1 : 2, 1); }
-  if (d.aurora) for (let k = 0; k < 3; k++) { g.fillStyle = ['rgba(80,255,200,.13)', 'rgba(160,100,255,.13)', 'rgba(80,200,255,.1)'][k]; for (let x = 0; x < W; x += 2) { const y = 30 + k * 14 + Math.sin(x * .02 + t * .6 + k) * 10; g.fillRect(x, y, 2, 10 + Math.sin(x * .05 + k) * 4); } }
-  if (d.sun) { const [c, c2, x, y, r, cut] = d.sun; for (let k = -r; k <= r; k++) { if (cut && k > 4 && (k % 6) < Math.min(4, (k - 4) / 4 + 1)) continue; const w = Math.round(Math.sqrt(r * r - k * k)); g.fillStyle = k > r * .2 ? c2 : c; g.fillRect(Math.round(x - cam * .02) - w, y + k, w * 2, 1); } }
-  if (d.planet) { const [c1, c2, x, y, r, ring] = d.planet; drawPlanet(g, x - cam * .02, y, r, c1, c2, ring); }
-  const oy = Math.round(camY * .25);
-  for (const [img, par, dy, mode] of B.layers) {
-    const x0 = -Math.round((((cam * par) + (mode === 'drift' ? t * 6 : 0)) % 512 + 512) % 512), yy = mode === 'drift' ? Math.round(-oy * .2) : Math.round(-oy * par * 2 + 8);
-    for (let x = x0; x < W; x += 512) g.drawImage(img, x, yy);
-  }
-  if (B.water) { const w = B.water, hgt = H - w.y, ty = Math.round(w.y + 8 - oy * .6); // paralaxe por linha (efeito clássico 16-bit)
-    for (let y = 0; y < hgt; y++) { const par = .3 + y / hgt * .5, off = Math.round(((cam * par + Math.sin(t * 2 + y * .7) * 2) % 512 + 512) % 512); for (let x = -off; x < W; x += 512) g.drawImage(w.tex, 0, y, 512, 1, x, ty + y, 512, 1); } }
-  if (d.embers) for (let i = 0; i < 24; i++) { const x = ((hash(i) * 600 - cam * .5 + Math.sin(t + i) * 10) % W + W) % W, y = H - ((t * (20 + hash(i + 3) * 30) + hash(i + 9) * H) % H); g.fillStyle = i % 3 ? '#ffb030' : '#ffe080'; g.fillRect(Math.round(x), Math.round(y), 1, 1); }
-}
-
 function bands(g, cols, w, h, y0 = 0) { const bh = (h - y0) / cols.length; cols.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, Math.round(y0 + i * bh), w, Math.ceil(bh) + 1); }); }
 
 // ---------- ELENCO ----------
@@ -433,7 +304,7 @@ const PI = { k: '#140c1c', y: '#ffc820', Y: '#fff2a0', d: '#c07800' };
 SPR.coin = [
   spr(['..kkkk..', '.kyYYyk.', 'kyYyyyyk', 'kyYyyydk', 'kyyyyydk', 'kyyyyddk', '.kyddddk', '..kkkk..'], PI),
   spr(['...kk...', '..kYyk..', '..kYyk..', '..kyyk..', '..kyyk..', '..kydk..', '..kydk..', '...kk...'], PI),
-  spr(['...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...', '...kk...'], PI),
+  spr(['...kk...', '..kYdk..', '..kYdk..', '..kYdk..', '..kYdk..', '..kYdk..', '..kYdk..', '...kk...'], PI),
 ];
 const GEAR = ['....kkkk....', '..k.kggk.k..', '.kgkkGGkkgk.', '..kGGggggk..', 'kkkGgkkkgkkk', 'kgGgk..kggdk', 'kgggk..kggdk', 'kkkgkkkkgkkk', '..kggggddk..', '.kgkkddkkdk.', '..k.kddk.k..', '....kkkk....'];
 SPR.part = spr(GEAR, { k: '#140c1c', g: '#9aa4b8', G: '#e8eef8', d: '#5a6278' });
@@ -489,13 +360,6 @@ function mech(c1, c2) {
 SPR.mech1 = mech('#7030b0', '#ffc020');
 SPR.mech2 = mech('#c01838', '#ffe060');
 
-// planeta redondo com sombreado em faixas (para mapa e espaço)
-function drawPlanet(g, x, y, r, c1, c2, ring) {
-  x = Math.round(x); y = Math.round(y);
-  for (let k = -r; k <= r; k++) { const w = Math.round(Math.sqrt(r * r - k * k)); g.fillStyle = '#140c1c'; g.fillRect(x - w - 1, y + k, w * 2 + 2, 1); }
-  for (let k = -r + 1; k < r; k++) { const w = Math.round(Math.sqrt(r * r - k * k)) - 1; g.fillStyle = c1; g.fillRect(x - w, y + k, w * 2, 1); g.fillStyle = c2; g.fillRect(x + Math.round(w * .3), y + k, Math.round(w * .7), 1); if (k < -r * .4) { g.fillStyle = shade(c1, 50); g.fillRect(x - Math.round(w * .6), y + k, Math.round(w * .5), 1); } }
-  if (ring) { g.fillStyle = ring; g.fillRect(x - r - 8, y, r * 2 + 16, 2); g.fillRect(x - r - 4, y - 1, r * 2 + 8, 1); }
-}
 // cenas de história
 function drawHouse(g, x, y, night) {
   R(g, '#140c1c', x - 1, y - 1, 92, 62);
@@ -512,3 +376,11 @@ function drawUfoBig(g, x, y, t, beam) {
   ell(g, '#60ff90', x, y - 4, 12, 8); R(g, '#c0ffd0', x - 6, y - 9, 4, 2);
   for (let i = 0; i < 6; i++) R(g, (Math.floor(t * 6) + i) % 2 ? '#ff40c0' : '#ffe040', x - 25 + i * 10, y + 6, 3, 2);
 }
+// aura de energia da Supernova (3 quadros de chama) e o tiro dela
+const AURA = [0, 1, 2].map(f => { const [c, g] = mkCanvas(64, 72), h = k => 1 - Math.abs((k * .37 + f / 3) % 1 - .5) * .34;
+  const tong = [[7, 48, 5, 26], [14, 52, 8, 44], [23, 54, 9, 52], [32, 54, 9, 58], [41, 54, 9, 50], [49, 52, 8, 42], [56, 48, 5, 28]];
+  const inn = (x, y, k) => ((x - 31) / (23 * k)) ** 2 + ((y - 52) / (17 * k)) ** 2 < 1 || tong.some(([X, Y, w, H_], i) => { const t = (Y - y) / (H_ * h(i) * (k * .5 + .5)); return t > 0 && t < 1 && Math.abs(x - 31 - (X - 31) * k - Math.sin(t * 4 + f * 2 + i) * 1.6) < w * k * (1 - t ** 1.4); });
+  for (let y = 0; y < 72; y += 2) for (let x = 0; x < 64; x += 2) { const l = inn(x, y, .56) ? 3 : inn(x, y, .74) ? 2 : inn(x, y, .88) ? 1 : inn(x, y, 1) ? 0 : -1; if (l < 0) continue; g.globalAlpha = [.8, .9, .8, .5][l]; g.fillStyle = ['#ff8a10', '#ffc820', '#ffe860', '#fffbd0'][l]; g.fillRect(x, y, 2, 2); }
+  return c; });
+const NOVA = [0, 1].map(f => art2(26, 14, g => { pf(g, '#ff9a20', SU(SE(18, 7, 6.5, 6), SP([[0, 7 + f * 2 - 1], [16, 1], [16, 13]]))); pf(g, '#ffe040', SU(SE(18, 7, 5, 4.5), SP([[6 - f * 3, 7], [16, 3], [16, 11]]))); pf(g, '#ffffff', SE(19, 7, 3, 2.6)); }, null));
+function novaShot(g, x, y, fl, t) { drawSpr(g, NOVA[Math.floor(t * 16) % 2], x - 13, y - 7, fl); }
